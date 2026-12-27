@@ -1,17 +1,10 @@
 .env
-<<<<<<< HEAD
 .env.*
 !.env.example
 .sessions/
 *.log
-=======
-.sessions/
->>>>>>> origin/main
 __pycache__/
 *.py[cod]
 .venv/
 venv/
-<<<<<<< HEAD
 .pytest_cache/
-=======
->>>>>>> origin/main

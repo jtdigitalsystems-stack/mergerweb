@@ -14,12 +14,9 @@ import re
 import secrets
 import subprocess
 import tempfile
-<<<<<<< HEAD
 import time
 import zipfile
 from urllib.parse import urlparse
-=======
->>>>>>> origin/main
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import quote
@@ -40,10 +37,7 @@ from googleapiclient.http import MediaIoBaseUpload, MediaIoBaseDownload
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 from werkzeug.middleware.proxy_fix import ProxyFix
-<<<<<<< HEAD
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-=======
->>>>>>> origin/main
 
 APP_DIR = Path(__file__).resolve().parent
 load_dotenv(APP_DIR / ".env")
@@ -57,25 +51,19 @@ SUPPORTED_MIMES = {
     "text/csv", "application/csv",
 }
 GOOGLE_SCOPES = [
-<<<<<<< HEAD
     # Broad Drive scope is retained for compatibility with arbitrary existing
     # folder links. Production should migrate to Picker + drive.file where feasible.
-=======
->>>>>>> origin/main
     "https://www.googleapis.com/auth/drive",
     "https://www.googleapis.com/auth/spreadsheets.readonly",
 ]
 GRAPH_BASE = "https://graph.microsoft.com/v1.0"
 
 app = Flask(__name__)
-<<<<<<< HEAD
 APP_ENV = os.getenv("APP_ENV", "development").lower()
 TOKEN_KEY_HEX = os.getenv("TOKEN_ENCRYPTION_KEY", "")
 if len(TOKEN_KEY_HEX) != 64 or not re.fullmatch(r"[0-9a-fA-F]{64}", TOKEN_KEY_HEX):
     raise RuntimeError("Set TOKEN_ENCRYPTION_KEY to 64 hexadecimal characters (32 random bytes).")
 TOKEN_CIPHER = AESGCM(bytes.fromhex(TOKEN_KEY_HEX))
-=======
->>>>>>> origin/main
 app.config.update(
     SECRET_KEY=os.environ.get("FLASK_SECRET_KEY", ""),
     SESSION_TYPE="redis" if os.getenv("REDIS_URL") else "filesystem",
@@ -87,18 +75,14 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=timedelta(minutes=30),
     MAX_CONTENT_LENGTH=MAX_OUTPUT_BYTES + 2 * 1024 * 1024,
     SESSION_FILE_DIR=os.getenv("SESSION_FILE_DIR", str(APP_DIR / ".sessions")),
-<<<<<<< HEAD
     SESSION_REFRESH_EACH_REQUEST=True,
     TRUSTED_HOSTS=[h.strip() for h in os.getenv("TRUSTED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()],
     MAX_FORM_MEMORY_SIZE=2 * 1024 * 1024,
     MAX_FORM_PARTS=20,
-=======
->>>>>>> origin/main
 )
 if (not app.config["SECRET_KEY"] or len(app.config["SECRET_KEY"]) < 32
         or app.config["SECRET_KEY"].startswith("REPLACE_WITH_")):
     raise RuntimeError("Set FLASK_SECRET_KEY to a unique random value of at least 32 characters.")
-<<<<<<< HEAD
 if APP_ENV == "production":
     if os.getenv("COOKIE_SECURE", "false").lower() != "true":
         raise RuntimeError("Production requires COOKIE_SECURE=true and HTTPS.")
@@ -110,8 +94,6 @@ if APP_ENV == "production":
         raise RuntimeError("Production requires an explicit MS_REDIRECT_URI.")
     if os.getenv("MERGER_AUTH_REQUIRED", "false").lower() != "true":
         raise RuntimeError("Production requires MERGER_AUTH_REQUIRED=true.")
-=======
->>>>>>> origin/main
 if os.getenv("REDIS_URL"):
     from redis import Redis
     app.config["SESSION_REDIS"] = Redis.from_url(os.environ["REDIS_URL"])
@@ -141,7 +123,6 @@ if os.getenv("MS_CLIENT_ID") and os.getenv("MS_CLIENT_SECRET"):
     )
 
 
-<<<<<<< HEAD
 def _encrypt_token(token: dict) -> str:
     nonce = os.urandom(12)
     plaintext = json.dumps(token, separators=(",", ":")).encode("utf-8")
@@ -180,8 +161,6 @@ def _store_token(provider: str, token: dict):
     session.modified = True
 
 
-=======
->>>>>>> origin/main
 def _audit(event: str, provider: str = "", **details):
     # Deliberately exclude filenames, folder IDs, file contents, OAuth tokens, and URLs.
     sid = getattr(session, "sid", "") or "anonymous"
@@ -200,11 +179,7 @@ def _require_csrf_header():
 
 
 def _google_credentials():
-<<<<<<< HEAD
     token = _token("google") if session.get("google_token_enc") else None
-=======
-    token = session.get("google_token")
->>>>>>> origin/main
     if not token:
         abort(401, description="Connect Google Drive first.")
     from datetime import datetime, timezone
@@ -220,12 +195,7 @@ def _google_credentials():
         credentials.refresh(GoogleAuthRequest())
         token["access_token"] = credentials.token
         token["expires_at"] = int(credentials.expiry.replace(tzinfo=timezone.utc).timestamp()) if credentials.expiry else None
-<<<<<<< HEAD
         _store_token("google", token)
-=======
-        session["google_token"] = token
-        session.modified = True
->>>>>>> origin/main
     return credentials
 
 
@@ -234,11 +204,7 @@ def _google_service():
 
 
 def _graph_headers():
-<<<<<<< HEAD
     token_data = _token("ms") if session.get("ms_token_enc") else {}
-=======
-    token_data = session.get("ms_token") or {}
->>>>>>> origin/main
     token = token_data.get("access_token")
     if not token:
         abort(401, description="Connect Microsoft 365 first.")
@@ -250,21 +216,12 @@ def _graph_headers():
             "scope": "openid profile offline_access User.Read Files.ReadWrite.All Sites.ReadWrite.All",
         }, timeout=30)
         if refreshed.status_code >= 400:
-<<<<<<< HEAD
             session.pop("ms_token_enc", None)
-=======
-            session.pop("ms_token", None)
->>>>>>> origin/main
             abort(401, description="Microsoft session expired. Reconnect Microsoft 365.")
         fresh = refreshed.json()
         token_data.update(fresh)
         token_data["expires_at"] = int(__import__("time").time()) + int(fresh.get("expires_in", 3600))
-<<<<<<< HEAD
         _store_token("ms", token_data)
-=======
-        session["ms_token"] = token_data
-        session.modified = True
->>>>>>> origin/main
         token = token_data.get("access_token")
     return {"Authorization": "Bearer " + token}
 
@@ -285,14 +242,9 @@ def _share_id_from_url(url: str) -> str:
     # Graph share IDs are u! + base64url(UTF-8 URL), without padding.
     if not isinstance(url, str) or len(url) > 4096:
         abort(400, description="Invalid SharePoint folder link.")
-<<<<<<< HEAD
     parsed = urlparse(url)
     if parsed.scheme != "https" or not parsed.hostname:
         abort(400, description="Only HTTPS Microsoft sharing links are accepted.")
-=======
-    from urllib.parse import urlparse
-    parsed = urlparse(url)
->>>>>>> origin/main
     allowed = {"sharepoint.com", "1drv.ms", "onedrive.live.com"}
     host = (parsed.hostname or "").lower()
     if not any(host == d or host.endswith("." + d) for d in allowed):
@@ -304,12 +256,9 @@ def _share_id_from_url(url: str) -> str:
 def _remember_folder(provider: str, folder: dict) -> str:
     key = secrets.token_urlsafe(18)
     folders = session.setdefault("allowed_folders", {})
-<<<<<<< HEAD
     if len(folders) >= 20:
         # Bound session growth; retain the most recently added destinations.
         folders.pop(next(iter(folders)))
-=======
->>>>>>> origin/main
     folders[key] = {"provider": provider, **folder}
     session["allowed_folders"] = folders
     session.modified = True
@@ -318,11 +267,8 @@ def _remember_folder(provider: str, folder: dict) -> str:
 
 def _remember_files(folder_key: str, provider: str, files: list[dict]):
     allowed = session.setdefault("allowed_files", {})
-<<<<<<< HEAD
     if len(allowed) + len(files) > MAX_FILES_PER_SCAN * 5:
         abort(413, description="Too many files are loaded in this session. Disconnect or start a fresh session.")
-=======
->>>>>>> origin/main
     for f in files:
         remote_id = f["id"]
         client_id = provider + ":" + remote_id
@@ -372,10 +318,7 @@ def _list_google_folder(url: str):
         elif f["mimeType"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
             try:
                 raw = _download_google_bytes(f["id"])
-<<<<<<< HEAD
                 _validate_xlsx_container(raw)
-=======
->>>>>>> origin/main
                 from openpyxl import load_workbook
                 wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
                 sheets = [{"id": i, "name": title} for i, title in enumerate(wb.sheetnames)]
@@ -421,10 +364,7 @@ def _list_sharepoint_folder(url: str):
         if mime == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
             try:
                 raw = _download_graph_bytes(drive_id, f["id"])
-<<<<<<< HEAD
                 _validate_xlsx_container(raw)
-=======
->>>>>>> origin/main
                 from openpyxl import load_workbook
                 wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
                 sheets = [{"id": i, "name": title} for i, title in enumerate(wb.sheetnames)]
@@ -472,7 +412,6 @@ def _download_graph_bytes(drive_id: str, file_id: str, max_bytes: int = MAX_FILE
     return bytes(buffer)
 
 
-<<<<<<< HEAD
 def _validate_cloud_content(data: bytes, mime: str):
     """Check basic file signatures before serving or converting cloud content."""
     if mime == "application/pdf" and not data.startswith(b"%PDF-"):
@@ -485,8 +424,6 @@ def _validate_cloud_content(data: bytes, mime: str):
         _validate_xlsx_container(data)
 
 
-=======
->>>>>>> origin/main
 def _download_cloud_file(item: dict) -> bytes:
     if item["provider"] == "google":
         f = _google_service().files().get(fileId=item["id"], fields="id,mimeType,size", supportsAllDrives=True).execute()
@@ -494,7 +431,6 @@ def _download_cloud_file(item: dict) -> bytes:
             abort(413, description="File exceeds the configured size limit.")
         if f["mimeType"] == "application/vnd.google-apps.spreadsheet":
             abort(400, description="Google Sheets tabs must be exported individually.")
-<<<<<<< HEAD
         data = _download_google_bytes(item["id"])
     else:
         data = _download_graph_bytes(item["driveId"], item["id"])
@@ -533,14 +469,6 @@ def _spreadsheet_to_pdf(data: bytes, filename: str, sheet_index: int | None = No
     """Convert validated XLSX/CSV in a unique temporary profile; install LibreOffice on host."""
     if Path(filename).suffix.lower() == ".xlsx":
         _validate_xlsx_container(data)
-=======
-        return _download_google_bytes(item["id"])
-    return _download_graph_bytes(item["driveId"], item["id"])
-
-
-def _spreadsheet_to_pdf(data: bytes, filename: str, sheet_index: int | None = None) -> bytes:
-    """Convert xlsx/csv via headless LibreOffice; install libreoffice on host."""
->>>>>>> origin/main
     with tempfile.TemporaryDirectory(prefix="merger-") as tmp:
         src = Path(tmp) / secure_filename(filename)
         src.write_bytes(data)
@@ -560,12 +488,8 @@ def _spreadsheet_to_pdf(data: bytes, filename: str, sheet_index: int | None = No
             one = Path(tmp) / "selected.xlsx"
             wb.save(one)
             src = one
-<<<<<<< HEAD
         profile = Path(tmp) / "lo-profile"
         command = [os.getenv("LIBREOFFICE_BIN", "libreoffice"), "--headless", "-env:UserInstallation=" + profile.as_uri(), "--convert-to", "pdf", "--outdir", str(out_dir), str(src)]
-=======
-        command = [os.getenv("LIBREOFFICE_BIN", "libreoffice"), "--headless", "--convert-to", "pdf", "--outdir", str(out_dir), str(src)]
->>>>>>> origin/main
         try:
             subprocess.run(command, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90)
         except (FileNotFoundError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
@@ -582,12 +506,9 @@ def _spreadsheet_to_pdf(data: bytes, filename: str, sheet_index: int | None = No
 @app.after_request
 def security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
-<<<<<<< HEAD
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
-=======
->>>>>>> origin/main
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Cache-Control"] = "no-store"
@@ -596,16 +517,11 @@ def security_headers(response):
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://unpkg.com; "
         "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://lh3.googleusercontent.com; "
-<<<<<<< HEAD
         "connect-src 'self'; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
-=======
-        "connect-src 'self'; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
->>>>>>> origin/main
     )
     return response
 
 
-<<<<<<< HEAD
 @app.before_request
 def production_auth_gate():
     # In production, a successful delegated OAuth login is also the app login.
@@ -625,43 +541,24 @@ def production_auth_gate():
 def index():
     return render_template("index.html", csrf_token=generate_csrf(), google_ready=bool(os.getenv("GOOGLE_CLIENT_ID")), ms_ready=bool(os.getenv("MS_CLIENT_ID")),
         google_connected=bool(session.get("google_token_enc")), ms_connected=bool(session.get("ms_token_enc")))
-=======
-@app.get("/")
-def index():
-    return render_template("index.html", csrf_token=generate_csrf(), google_ready=bool(os.getenv("GOOGLE_CLIENT_ID")), ms_ready=bool(os.getenv("MS_CLIENT_ID")),
-        google_connected=bool(session.get("google_token")), ms_connected=bool(session.get("ms_token")))
->>>>>>> origin/main
 
 
 @app.get("/auth/google/start")
 def google_start():
     if not oauth.create_client("google"):
         abort(503, description="Google OAuth is not configured.")
-<<<<<<< HEAD
     return oauth.google.authorize_redirect(os.getenv("GOOGLE_REDIRECT_URI") or url_for("google_callback", _external=True), access_type="offline", prompt="consent")
-=======
-    return oauth.google.authorize_redirect(url_for("google_callback", _external=True), access_type="offline", prompt="consent")
->>>>>>> origin/main
 
 
 @app.get("/auth/google/callback")
 def google_callback():
     token = oauth.google.authorize_access_token()
-<<<<<<< HEAD
     previous = _token("google") if session.get("google_token_enc") else {}
-=======
-    previous = session.get("google_token", {})
->>>>>>> origin/main
     if not token.get("refresh_token") and previous.get("refresh_token"):
         token["refresh_token"] = previous["refresh_token"]
     if token.get("expires_in"):
         token["expires_at"] = int(__import__("time").time()) + int(token["expires_in"])
-<<<<<<< HEAD
     _store_token("google", token)
-=======
-    session["google_token"] = token
-    session.modified = True
->>>>>>> origin/main
     return redirect(url_for("index"))
 
 
@@ -669,11 +566,7 @@ def google_callback():
 def microsoft_start():
     if not oauth.create_client("microsoft"):
         abort(503, description="Microsoft OAuth is not configured.")
-<<<<<<< HEAD
     return oauth.microsoft.authorize_redirect(os.getenv("MS_REDIRECT_URI") or url_for("microsoft_callback", _external=True))
-=======
-    return oauth.microsoft.authorize_redirect(url_for("microsoft_callback", _external=True))
->>>>>>> origin/main
 
 
 @app.get("/auth/microsoft/callback")
@@ -681,24 +574,14 @@ def microsoft_callback():
     token = oauth.microsoft.authorize_access_token()
     if token.get("expires_in"):
         token["expires_at"] = int(__import__("time").time()) + int(token["expires_in"])
-<<<<<<< HEAD
     _store_token("ms", token)
-=======
-    session["ms_token"] = token
-    session.modified = True
->>>>>>> origin/main
     return redirect(url_for("index"))
 
 
 @app.post("/auth/disconnect/<provider>")
 def disconnect(provider):
-<<<<<<< HEAD
     if provider == "google": session.pop("google_token_enc", None)
     elif provider == "microsoft": session.pop("ms_token_enc", None)
-=======
-    if provider == "google": session.pop("google_token", None)
-    elif provider == "microsoft": session.pop("ms_token", None)
->>>>>>> origin/main
     else: abort(404)
     session.pop("allowed_files", None)
     session.pop("allowed_folders", None)
@@ -706,10 +589,7 @@ def disconnect(provider):
 
 
 @app.post("/api/sources/scan")
-<<<<<<< HEAD
 @limiter.limit("20 per hour")
-=======
->>>>>>> origin/main
 def scan_source():
     body = request.get_json(silent=True) or {}
     provider, url = body.get("provider"), (body.get("url") or "").strip()
@@ -725,10 +605,7 @@ def scan_source():
 
 
 @app.get("/api/files/<file_id>/content")
-<<<<<<< HEAD
 @limiter.limit("120 per hour")
-=======
->>>>>>> origin/main
 def file_content(file_id):
     item = _allowed_file(file_id)
     mime = item["mimeType"]
@@ -747,20 +624,14 @@ def spreadsheet_tabs(file_id):
     if item["provider"] == "google" and item["mimeType"] == "application/vnd.google-apps.spreadsheet":
         return jsonify(success=True, sheets=_google_sheet_tabs(item["id"]))
     data = _download_cloud_file(item)
-<<<<<<< HEAD
     _validate_xlsx_container(data)
-=======
->>>>>>> origin/main
     from openpyxl import load_workbook
     wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     return jsonify(success=True, sheets=[{"id": i, "name": name} for i, name in enumerate(wb.sheetnames)])
 
 
 @app.get("/api/files/<file_id>/sheets/<int:sheet_id>/pdf")
-<<<<<<< HEAD
 @limiter.limit("60 per hour")
-=======
->>>>>>> origin/main
 def spreadsheet_tab_pdf(file_id, sheet_id):
     item = _allowed_file(file_id)
     if item["provider"] == "google" and item["mimeType"] == "application/vnd.google-apps.spreadsheet":
@@ -773,21 +644,15 @@ def spreadsheet_tab_pdf(file_id, sheet_id):
             params={"format": "pdf", "gid": str(sheet_id), "portrait": "true", "size": "letter"},
             headers={"Authorization": "Bearer " + _google_credentials().token}, timeout=45)
         if response.status_code >= 400: abort(502, description="Google Sheets tab export failed.")
-<<<<<<< HEAD
         if len(response.content) > MAX_FILE_BYTES: abort(413, description="Exported sheet exceeds the configured size limit.")
         if not response.content.startswith(b"%PDF-"): abort(502, description="Google Sheets did not return a valid PDF.")
-=======
->>>>>>> origin/main
         return send_file(io.BytesIO(response.content), mimetype="application/pdf", download_name="sheet.pdf")
     data = _download_cloud_file(item)
     return send_file(io.BytesIO(_spreadsheet_to_pdf(data, item["name"], sheet_id)), mimetype="application/pdf", download_name="sheet.pdf")
 
 
 @app.post("/api/signatures")
-<<<<<<< HEAD
 @limiter.limit("20 per hour")
-=======
->>>>>>> origin/main
 def signatures():
     body = request.get_json(silent=True) or {}
     folder_id = _google_folder_id(body.get("url") or "")
@@ -809,10 +674,7 @@ def signatures():
 
 
 @app.post("/api/local/sheets")
-<<<<<<< HEAD
 @limiter.limit("30 per hour")
-=======
->>>>>>> origin/main
 def local_spreadsheet_tabs():
     uploaded = request.files.get("file")
     if not uploaded:
@@ -823,20 +685,14 @@ def local_spreadsheet_tabs():
     data = uploaded.read(MAX_FILE_BYTES + 1)
     if len(data) > MAX_FILE_BYTES:
         return _json_error("Spreadsheet exceeds the configured size limit.", 413)
-<<<<<<< HEAD
     _validate_xlsx_container(data)
-=======
->>>>>>> origin/main
     from openpyxl import load_workbook
     wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     return jsonify(success=True, sheets=[{"id": i, "name": title} for i, title in enumerate(wb.sheetnames)])
 
 
 @app.post("/api/local/sheets/<int:sheet_id>/pdf")
-<<<<<<< HEAD
 @limiter.limit("30 per hour")
-=======
->>>>>>> origin/main
 def local_spreadsheet_tab_pdf(sheet_id):
     uploaded = request.files.get("file")
     if not uploaded:
@@ -850,10 +706,7 @@ def local_spreadsheet_tab_pdf(sheet_id):
 
 
 @app.post("/api/local/convert")
-<<<<<<< HEAD
 @limiter.limit("20 per hour")
-=======
->>>>>>> origin/main
 def convert_local_spreadsheet():
     uploaded = request.files.get("file")
     if not uploaded:
@@ -869,10 +722,7 @@ def convert_local_spreadsheet():
 
 
 @app.post("/api/output")
-<<<<<<< HEAD
 @limiter.limit("20 per hour")
-=======
->>>>>>> origin/main
 def save_output():
     provider = request.form.get("provider", "download")
     name = secure_filename(request.form.get("filename", "Merged_Output.pdf")) or "Merged_Output.pdf"
@@ -888,11 +738,7 @@ def save_output():
     folder_key = request.form.get("folderId", "")
     folder = session.get("allowed_folders", {}).get(folder_key)
     if not folder: return _json_error("Choose a folder that was loaded in this session.", 400)
-<<<<<<< HEAD
     subfolder = secure_filename(request.form.get("subfolder", "").strip())[:80]
-=======
-    subfolder = request.form.get("subfolder", "").strip()[:100]
->>>>>>> origin/main
     save_to_subfolder = request.form.get("saveOption") == "subfolder" and bool(subfolder)
     if provider == "google":
         if folder["provider"] != "google": return _json_error("Google Drive destination mismatch.")
