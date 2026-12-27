@@ -122,7 +122,7 @@ if os.getenv("MS_CLIENT_ID") and os.getenv("MS_CLIENT_SECRET"):
         # Microsoft /common metadata intentionally publishes a tenant-independent
         # issuer template. Authlib must be told to expect that exact template.
         issuer="https://login.microsoftonline.com/{tenantid}/v2.0",
-        client_kwargs={"scope": "openid profile offline_access User.Read Files.ReadWrite.All Sites.ReadWrite.All"},
+        client_kwargs={"scope": "openid profile offline_access User.Read Files.ReadWrite"},
     )
 
 
@@ -216,7 +216,7 @@ def _graph_headers():
         refreshed = requests.post(f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token", data={
             "client_id": os.environ["MS_CLIENT_ID"], "client_secret": os.environ["MS_CLIENT_SECRET"],
             "grant_type": "refresh_token", "refresh_token": token_data["refresh_token"],
-            "scope": "openid profile offline_access User.Read Files.ReadWrite.All Sites.ReadWrite.All",
+            "scope": "openid profile offline_access User.Read Files.ReadWrite",
         }, timeout=30)
         if refreshed.status_code >= 400:
             session.pop("ms_token_enc", None)
