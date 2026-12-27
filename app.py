@@ -377,7 +377,7 @@ def _list_sharepoint_folder(url: str):
     # The previous implementation sent Prefer only to /driveItem, which is not the
     # documented redemption request and may leave an Anyone link unresolved.
     _graph("GET", share_path, operation="share_link_redemption", headers={
-        "Prefer": "redeemSharingLinkIfNecessary"
+        "Prefer": "redeemSharingLink"
     }, params={
         "$select": "id,name,owner,permission"
     })
