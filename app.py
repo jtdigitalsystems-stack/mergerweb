@@ -229,7 +229,7 @@ def _graph_headers():
     return {"Authorization": "Bearer " + token}
 
 
-def _graph(method: str, path: str, **kwargs):
+def _graph(method: str, path: str, *, operation: str = "unspecified", **kwargs):
     headers = dict(kwargs.pop("headers", {}) or {})
     headers.update(_graph_headers())
     try:
@@ -251,8 +251,8 @@ def _graph(method: str, path: str, **kwargs):
         except (ValueError, AttributeError):
             pass
         app.logger.warning(
-            "Microsoft Graph failure method=%s status=%s code=%s request_id=%s",
-            method, response.status_code, graph_code, request_id
+            "Microsoft Graph failure operation=%s method=%s status=%s code=%s request_id=%s",
+            operation, method, response.status_code, graph_code, request_id
         )
         # Keep the public error generic; detailed provider diagnostics stay server-side.
         abort(502, description=f"Microsoft Graph request failed ({response.status_code}, {graph_code}).")
@@ -370,7 +370,9 @@ def _list_sharepoint_folder(url: str):
     """
     share_id = _share_id_from_url(url)
     share_path = f"/shares/{quote(share_id, safe='')}/driveItem"
-    item = _graph("GET", share_path, params={
+    item = _graph("GET", share_path, operation="share_link_resolution", headers={
+        "Prefer": "redeemSharingLinkIfNecessary"
+    }, params={
         "$select": "id,name,folder,parentReference,webUrl,size"
     }).json()
     if "folder" not in item:
@@ -386,7 +388,9 @@ def _list_sharepoint_folder(url: str):
     # library ID from the returned child metadata. This remains scoped to this share.
     expanded_children = None
     if not drive_id:
-        expanded = _graph("GET", share_path, params={
+        expanded = _graph("GET", share_path, operation="shared_folder_children_expansion", headers={
+            "Prefer": "redeemSharingLinkIfNecessary"
+        }, params={
             "$select": "id,name,folder,parentReference,webUrl,size",
             "$expand": "children"
         }).json()
@@ -398,7 +402,7 @@ def _list_sharepoint_folder(url: str):
 
     if drive_id:
         children = _graph("GET", f"/drives/{quote(drive_id, safe='')}/items/{quote(folder_id, safe='')}/children",
-            params={"$top": str(min(MAX_FILES_PER_SCAN, 200)), "$select": "id,name,file,folder,size,createdDateTime,webUrl,parentReference"}).json().get("value", [])
+            operation="shared_folder_children_listing", params={"$top": str(min(MAX_FILES_PER_SCAN, 200)), "$select": "id,name,file,folder,size,createdDateTime,webUrl,parentReference"}).json().get("value", [])
     elif expanded_children is not None:
         # A truly empty folder may not provide a child from which to infer driveId.
         # Treat it as an empty accessible folder rather than inventing a drive ID.
