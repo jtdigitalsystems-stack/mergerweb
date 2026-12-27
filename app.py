@@ -369,10 +369,20 @@ def _list_sharepoint_folder(url: str):
     member's own delegated token is used; no owner's token is shared or impersonated.
     """
     share_id = _share_id_from_url(url)
-    share_path = f"/shares/{quote(share_id, safe='')}/driveItem"
-    item = _graph("GET", share_path, operation="share_link_resolution", headers={
+    encoded_share_id = quote(share_id, safe='')
+    share_path = f"/shares/{encoded_share_id}"
+
+    # Microsoft documents Prefer redemption on GET /shares/{shareIdOrEncodedSharingUrl}.
+    # Redeem at the SharedDriveItem endpoint first, then follow its driveItem relation.
+    # The previous implementation sent Prefer only to /driveItem, which is not the
+    # documented redemption request and may leave an Anyone link unresolved.
+    _graph("GET", share_path, operation="share_link_redemption", headers={
         "Prefer": "redeemSharingLinkIfNecessary"
     }, params={
+        "$select": "id,name,owner,permission"
+    })
+
+    item = _graph("GET", share_path + "/driveItem", operation="share_link_resolution", params={
         "$select": "id,name,folder,parentReference,webUrl,size"
     }).json()
     if "folder" not in item:
@@ -388,9 +398,7 @@ def _list_sharepoint_folder(url: str):
     # library ID from the returned child metadata. This remains scoped to this share.
     expanded_children = None
     if not drive_id:
-        expanded = _graph("GET", share_path, operation="shared_folder_children_expansion", headers={
-            "Prefer": "redeemSharingLinkIfNecessary"
-        }, params={
+        expanded = _graph("GET", share_path + "/driveItem", operation="shared_folder_children_expansion", params={
             "$select": "id,name,folder,parentReference,webUrl,size",
             "$expand": "children"
         }).json()
