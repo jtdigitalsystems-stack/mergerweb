@@ -531,19 +531,32 @@ def production_auth_gate():
     # MFA must be enforced by the user's Google/Microsoft identity provider.
     if APP_ENV != "production":
         return None
-    if request.endpoint in {"index", "google_start", "google_callback", "microsoft_start", "microsoft_callback", "static"}:
+    if request.endpoint in {"landing", "index", "google_start", "google_callback", "microsoft_start", "microsoft_callback", "static"}:
         return None
     if not (session.get("google_token_enc") or session.get("ms_token_enc")):
         if request.path.startswith("/api/"):
             return jsonify(success=False, error="Sign in with Google or Microsoft to use Merger."), 401
-        return redirect(url_for("index"))
+        return redirect(url_for("landing"))
     return None
 
 
 @app.get("/")
+def landing():
+    """Public application launcher; individual tools enforce their own access."""
+    return render_template("landing.html")
+
+
+@app.get("/merger")
 def index():
+    """Existing PDF merger workspace; preserve its current template and behavior."""
     return render_template("index.html", csrf_token=generate_csrf(), google_ready=bool(os.getenv("GOOGLE_CLIENT_ID")), ms_ready=bool(os.getenv("MS_CLIENT_ID")),
         google_connected=bool(session.get("google_token_enc")), ms_connected=bool(session.get("ms_token_enc")))
+
+
+@app.get("/esig")
+def esign_home():
+    """Temporary destination until the independent e-signature module is added."""
+    return render_template("esig_placeholder.html")
 
 
 @app.get("/auth/google/start")

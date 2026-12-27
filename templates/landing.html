@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Document Workspace</title>
+  <style>
+    :root { color-scheme: light; --bg:#f5f7fb; --panel:#fff; --ink:#172033; --muted:#667085; --line:#e5e9f2; --accent:#3659d9; --accent2:#6d4bd1; --shadow:0 22px 60px rgba(25,39,75,.10); }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:radial-gradient(circle at 12% 8%,#e6edff 0,transparent 34%),radial-gradient(circle at 90% 90%,#eee7ff 0,transparent 32%),var(--bg); display:flex; flex-direction:column }
+    .wrap { width:min(1080px,calc(100% - 40px)); margin:auto; padding:38px 0 28px }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:76px }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:800; letter-spacing:-.03em }
+    .brand-mark { width:42px; height:42px; display:grid; place-items:center; border-radius:13px; color:#fff; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 8px 20px #455bd544; font-size:20px }
+    .tag { color:var(--muted); font-size:13px; border:1px solid var(--line); background:#ffffffa8; border-radius:999px; padding:9px 13px }
+    .intro { text-align:center; max-width:700px; margin:0 auto 42px }
+    .eyebrow { color:var(--accent); font-size:12px; font-weight:800; letter-spacing:.16em; text-transform:uppercase }
+    h1 { margin:14px 0 13px; font-size:clamp(34px,5vw,54px); line-height:1.06; letter-spacing:-.055em }
+    .intro p { margin:0; color:var(--muted); font-size:16px; line-height:1.7 }
+    .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; max-width:850px; margin:0 auto }
+    .card { position:relative; display:flex; flex-direction:column; min-height:300px; padding:30px; border:1px solid var(--line); border-radius:24px; background:var(--panel); box-shadow:var(--shadow); text-decoration:none; color:inherit; transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease; overflow:hidden }
+    .card:hover { transform:translateY(-5px); box-shadow:0 28px 70px rgba(25,39,75,.15); border-color:#c8d2f4 }
+    .icon { width:58px; height:58px; display:grid; place-items:center; border-radius:18px; margin-bottom:25px }
+    .icon svg { width:29px; height:29px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+    .merger .icon { color:#3156d5; background:#edf1ff }
+    .esign .icon { color:#6946c8; background:#f2edff }
+    .card h2 { margin:0 0 10px; font-size:23px; letter-spacing:-.035em }
+    .card p { margin:0; max-width:330px; color:var(--muted); line-height:1.65; font-size:14px }
+    .open { display:flex; align-items:center; gap:9px; margin-top:auto; padding-top:28px; font-weight:750; font-size:14px }
+    .merger .open { color:#3156d5 } .esign .open { color:#6946c8 }
+    .arrow { font-size:19px; transition:transform .2s } .card:hover .arrow { transform:translateX(5px) }
+    footer { margin-top:62px; text-align:center; color:#8a93a6; font-size:12px }
+    @media(max-width:650px) { header{margin-bottom:52px}.tag{display:none}.cards{grid-template-columns:1fr}.card{min-height:260px;padding:25px}.wrap{width:min(100% - 28px,520px);padding-top:24px} }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after{transition:none!important} }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">▤</span><span>Document Workspace</span></div>
+      <span class="tag">Your document tools, in one place</span>
+    </header>
+    <section class="intro" aria-labelledby="page-title">
+      <div class="eyebrow">Welcome</div>
+      <h1 id="page-title">What would you like to do?</h1>
+      <p>Choose a workspace to get started. Manage PDFs or prepare documents for electronic signatures.</p>
+    </section>
+    <nav class="cards" aria-label="Choose an application">
+      <a class="card merger" href="{{ url_for('index') }}">
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"/><path d="M14 3.75v4h4M8.5 12h7M8.5 15.5h7"/><path d="M3 7.5v12a2 2 0 0 0 2 2h10"/></svg></span>
+        <h2>PDF Merger</h2>
+        <p>Combine PDFs from your device, Google Drive, or SharePoint. Arrange pages and save your merged document.</p>
+        <span class="open">Open PDF Merger <span class="arrow" aria-hidden="true">→</span></span>
+      </a>
+      <a class="card esign" href="{{ url_for('esign_home') }}">
+        <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13.5 5.5 18.5 10.5M4 20l4.2-.9L19 8.3a2.12 2.12 0 0 0-3-3L5.2 16.1 4 20Z"/><path d="M13 20h7"/><path d="M4 11V5a2 2 0 0 1 2-2h5"/></svg></span>
+        <h2>E-Signature Request</h2>
+        <p>Prepare documents, place signature fields, invite signers, and track signing progress.</p>
+        <span class="open">Open E-Signature <span class="arrow" aria-hidden="true">→</span></span>
+      </a>
+    </nav>
+    <footer>Document Workspace</footer>
+  </main>
+</body>
+</html>
