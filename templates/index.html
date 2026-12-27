@@ -1,0 +1,1698 @@
+<!-- Index.html -->
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Merger Ni Boss Javs — Multi-Source PDF Merger</title>
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <base target="_self">
+  <!-- pdf-lib for merging and burning annotations -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <!-- SortableJS for Drag and Drop -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+  <!-- PDF.js for rendering page thumbnails -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+  </script>
+
+  <style>
+    /* Default Light Theme Variables */
+    :root {
+      --bg-color: #f4f5f9;
+      --panel-bg: #ffffff;
+      --card-bg: #ffffff;
+      --input-bg: #f8fafc;
+      --card-border: #e2e8f0;
+      --accent-red: #e53935;
+      --accent-red-hover: #c62828;
+      --accent-red-light: rgba(229, 57, 53, 0.08);
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --accent-green: #2e7d32;
+      --hover-bg: #ffffff;
+      --status-info-bg: #eff6ff;
+      --status-info-text: #1e40af;
+      --status-info-border: #bfdbfe;
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.03);
+      --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Dark Theme Variable Overrides */
+    [data-theme="dark"] {
+      --bg-color: #0a0a0c;
+      --panel-bg: #121218;
+      --card-bg: #181822;
+      --input-bg: #0d0d12;
+      --card-border: #222230;
+      --accent-red: #ff0d39;
+      --accent-red-hover: #ff2a4b;
+      --accent-red-light: rgba(255, 13, 57, 0.12);
+      --text-main: #f0f0f5;
+      --text-muted: #8a8a9e;
+      --accent-green: #00e676;
+      --hover-bg: #1f1f2d;
+      --status-info-bg: rgba(26, 115, 232, 0.15);
+      --status-info-text: #8ab4f8;
+      --status-info-border: rgba(26, 115, 232, 0.3);
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    
+    body { 
+      background-color: var(--bg-color); 
+      margin: 0; 
+      padding: 20px; 
+      color: var(--text-main); 
+      height: 100vh; 
+      display: flex; 
+      flex-direction: column; 
+      position: relative;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--card-border); }
+    ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-red); }
+
+    header { 
+      background: var(--panel-bg); 
+      border: 1px solid var(--card-border);
+      padding: 18px 25px; 
+      border-radius: 12px; 
+      box-shadow: var(--shadow-sm); 
+      margin-bottom: 15px; 
+      animation: fadeInDown 0.4s ease-out;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    h2 { 
+      margin: 0; 
+      color: var(--accent-red); 
+      font-size: 22px; 
+      letter-spacing: 0.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-logo {
+      width: 32px;
+      height: 32px;
+      object-fit: contain;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+      background: var(--input-bg);
+      padding: 2px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      transition: transform 0.25s ease;
+    }
+
+    .title-logo:hover { transform: scale(1.1); }
+
+    .theme-switch-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .theme-switch { position: relative; display: inline-block; width: 44px; height: 22px; }
+    .theme-switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--card-border); transition: .3s; border-radius: 22px; }
+    .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+    input:checked + .slider { background-color: var(--accent-red); }
+    input:checked + .slider:before { transform: translateX(22px); }
+
+    .input-row { display: flex; gap: 12px; align-items: center; }
+    
+    input[type="text"], input[type="url"] { 
+      flex-grow: 1; 
+      padding: 12px 16px; 
+      background: var(--input-bg);
+      border: 1px solid var(--card-border); 
+      border-radius: 8px; 
+      font-size: 14px; 
+      color: var(--text-main);
+      outline: none; 
+      transition: all 0.25s ease;
+    }
+
+    input[type="text"]:focus, input[type="url"]:focus { 
+      border-color: var(--accent-red); 
+      background: var(--card-bg);
+      box-shadow: 0 0 0 3px var(--accent-red-light);
+    }
+
+    button { 
+      background: var(--accent-red); 
+      color: white; 
+      border: none; 
+      padding: 12px 22px; 
+      border-radius: 8px; 
+      cursor: pointer; 
+      font-weight: 700; 
+      font-size: 14px; 
+      white-space: nowrap; 
+      transition: all 0.25s ease; 
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 8px var(--accent-red-light);
+    }
+
+    button:hover { background: var(--accent-red-hover); transform: translateY(-1px); }
+    button:disabled { background: var(--card-border); color: var(--text-muted); cursor: not-allowed; box-shadow: none; transform: none; }
+
+    .btn-secondary { background: var(--input-bg); color: var(--text-main); border: 1px solid var(--card-border); box-shadow: none; }
+    .btn-secondary:hover { background: var(--card-border); }
+    .btn-success { background: var(--accent-green); }
+    .btn-danger { background: #c62828; }
+
+    /* 3-Panel Workspace Split Layout */
+    .workspace { display: flex; gap: 16px; flex-grow: 1; height: calc(100vh - 180px); animation: fadeIn 0.4s ease-out; position: relative; }
+    
+    /* Left Panel: File List */
+    .left-panel { 
+      width: 300px; 
+      min-width: 280px; 
+      background: var(--panel-bg); 
+      border: 1px solid var(--card-border);
+      border-radius: 12px; 
+      padding: 18px; 
+      display: flex; 
+      flex-direction: column; 
+      box-shadow: var(--shadow-sm); 
+      height: 100%;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* Center Panel: Page Viewer Grid */
+    .center-panel { 
+      flex-grow: 1; 
+      background: var(--panel-bg); 
+      border: 1px solid var(--card-border);
+      border-radius: 12px; 
+      padding: 18px; 
+      display: flex; 
+      flex-direction: column; 
+      box-shadow: var(--shadow-sm); 
+      overflow: hidden; 
+      position: relative; 
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* Right Panel: File Preview & Details Inspector */
+    .right-inspector-panel { 
+      width: 320px; 
+      min-width: 300px; 
+      background: var(--panel-bg); 
+      border: 1px solid var(--card-border);
+      border-radius: 12px; 
+      padding: 18px; 
+      display: flex; 
+      flex-direction: column; 
+      box-shadow: var(--shadow-sm); 
+      height: 100%;
+      overflow-y: auto;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .panel-title { 
+      font-size: 14px; 
+      font-weight: 800; 
+      margin-bottom: 12px; 
+      color: var(--text-main); 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .file-list { list-style: none; padding: 0; margin: 0; flex-grow: 1; overflow-y: auto; }
+    
+    .file-item { 
+      display: flex; 
+      align-items: center; 
+      background: var(--input-bg); 
+      padding: 12px 14px; 
+      margin-bottom: 10px; 
+      border: 1px solid var(--card-border); 
+      border-radius: 8px; 
+      cursor: grab; 
+      transition: all 0.2s ease; 
+    }
+
+    .file-item:hover { 
+      background: var(--hover-bg); 
+      border-color: var(--accent-red); 
+      box-shadow: 0 2px 8px var(--accent-red-light);
+      transform: translateX(3px);
+    }
+
+    .file-item:active { cursor: grabbing; }
+    .file-remove { background: transparent; color: var(--text-muted); box-shadow: none; padding: 3px 7px; font-size: 16px; line-height: 1; border: 1px solid var(--card-border); margin-left: 6px; }
+    .file-remove:hover { color: #fff; background: #c62828; transform: none; }
+    .drag-handle { margin-right: 12px; color: var(--text-muted); font-size: 16px; cursor: grab; user-select: none; }
+    .file-name { font-weight: 600; font-size: 13px; flex-grow: 1; word-break: break-all; padding-right: 8px; color: var(--text-main); }
+    
+    .page-count-badge { 
+      font-size: 11px; 
+      background: var(--accent-red-light); 
+      color: var(--accent-red); 
+      padding: 4px 10px; 
+      border-radius: 20px; 
+      white-space: nowrap; 
+      font-weight: 700; 
+      border: 1px solid var(--accent-red-light);
+    }
+
+    /* Draggable & Collapsible Floating Export Card */
+    .draggable-floating-card { 
+      position: absolute;
+      bottom: 25px;
+      right: 345px;
+      z-index: 500;
+      width: 300px;
+      background: var(--panel-bg); 
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .card-drag-header {
+      cursor: move;
+      user-select: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent-red);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 12px 16px;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card-collapse-btn {
+      cursor: pointer;
+      font-size: 14px;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      color: var(--text-muted);
+      transition: background 0.2s;
+    }
+
+    .card-collapse-btn:hover { background: var(--input-bg); color: var(--accent-red); }
+
+    .card-content-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .card-content-body.collapsed { display: none; }
+
+    .save-options { font-size: 12px; background: var(--input-bg); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--card-border); }
+    .save-options label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; margin-bottom: 6px; color: var(--text-main); }
+    .save-options input[type="radio"] { accent-color: var(--accent-red); }
+
+    .grid-container { 
+      flex-grow: 1; 
+      overflow-y: auto; 
+      background: var(--input-bg); 
+      border: 1px solid var(--card-border); 
+      border-radius: 8px; 
+      padding: 18px; 
+    }
+
+    .pages-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; }
+    
+    .page-card { 
+      border: 1px solid var(--card-border); 
+      border-radius: 8px; 
+      padding: 8px; 
+      background: var(--card-bg); 
+      text-align: center; 
+      position: relative; 
+      cursor: grab; 
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; 
+      min-height: 110px; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center; 
+    }
+
+    .page-card:active { cursor: grabbing; }
+    .page-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-sm); border-color: var(--accent-red); }
+    .page-card.selected { border-color: var(--accent-red); background: var(--accent-red-light); box-shadow: 0 0 0 2px var(--accent-red-light); }
+    .page-card.excluded { opacity: 0.3; border-color: var(--card-border); filter: grayscale(100%); }
+    .page-card canvas { width: 100%; height: auto; border: 1px solid var(--card-border); border-radius: 4px; display: block; pointer-events: none; }
+    .page-card input[type="checkbox"] { position: absolute; top: 10px; left: 10px; transform: scale(1.3); cursor: pointer; z-index: 2; accent-color: var(--accent-red); }
+    .page-card .page-label { font-size: 11px; margin-top: 6px; font-weight: 600; color: var(--text-muted); word-break: break-word; pointer-events: none; }
+
+    /* Right Inspector Preview Canvas & Metadata Box */
+    .inspector-canvas-box {
+      width: 100%;
+      min-height: 220px;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      margin-bottom: 16px;
+    }
+
+    .inspector-canvas-box canvas { width: 100%; height: auto; max-height: 250px; object-fit: contain; border-radius: 4px; border: 1px solid var(--card-border); }
+
+    .metadata-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--input-bg);
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      font-size: 12px;
+    }
+
+    .metadata-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 6px;
+    }
+
+    .metadata-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .metadata-label {
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .metadata-value {
+      color: var(--text-main);
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .status { padding: 12px 16px; border-radius: 8px; font-size: 13px; line-height: 1.4; display: none; margin-bottom: 15px; animation: fadeIn 0.3s ease; }
+    .status.info { background: var(--status-info-bg); color: var(--status-info-text); border: 1px solid var(--status-info-border); display: block; }
+    .status.error { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); display: block; }
+    .status.success { background: rgba(34, 197, 94, 0.15); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); display: block; }
+
+    /* Modal Viewer Styling */
+    .modal-overlay {
+      display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(4px); z-index: 10000; flex-direction: column;
+      animation: fadeIn 0.25s ease-out;
+    }
+    .modal-header {
+      background: var(--panel-bg); color: var(--text-main); padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--card-border); flex-shrink: 0;
+    }
+    .modal-body { flex-grow: 1; overflow: auto; padding: 30px; text-align: center; }
+    .modal-canvas-wrapper { position: relative; background: #ffffff; box-shadow: var(--shadow-lg); display: inline-block; margin: 0 auto; border-radius: 6px; }
+    .modal-canvas-wrapper canvas { display: block; border-radius: 6px; }
+    .annotation-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: auto; overflow: hidden; }
+    
+    .modal-toolbar {
+      background: var(--panel-bg); color: var(--text-main); padding: 14px 24px;
+      display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+      border-top: 1px solid var(--card-border); font-size: 13px; flex-shrink: 0;
+    }
+    .toolbar-group { display: flex; align-items: center; gap: 8px; background: var(--input-bg); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--card-border); }
+    .toolbar-group label { display: flex; align-items: center; gap: 4px; font-size: 12px; cursor: pointer; color: var(--text-muted); font-weight: 600; }
+    .toolbar-group input[type="color"] { border: none; background: none; width: 24px; height: 24px; cursor: pointer; }
+    
+    .signature-container { display: flex; gap: 6px; overflow-x: auto; max-width: 180px; max-height: 38px; align-items: center; }
+    .signature-item { height: 30px; cursor: pointer; border: 1px solid var(--card-border); background: #fff; border-radius: 4px; padding: 2px; object-fit: contain; }
+
+    .draggable-annotation { position: absolute; z-index: 10; cursor: move; user-select: none; box-sizing: border-box; display: inline-block; }
+    .draggable-annotation.selected-element { outline: 2px dashed var(--accent-red); }
+    .draggable-annotation .remove-btn {
+      position: absolute; top: -10px; right: -10px; background: var(--accent-red); color: #fff;
+      border-radius: 50%; width: 20px; height: 20px; font-size: 11px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 20;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .draggable-annotation .resize-handle {
+      display: none; position: absolute; width: 12px; height: 12px; right: -6px; bottom: -6px;
+      background: var(--accent-red); border: 2px solid #fff; border-radius: 3px; cursor: nwse-resize; z-index: 21;
+    }
+
+    .draggable-annotation.selected-element.image-resizable .resize-handle { display: block; }
+    .draggable-annotation.image-resizable img { display: block; max-width: none; height: auto; user-select: none; pointer-events: none; }
+    .draggable-text { padding: 6px 10px; border-radius: 4px; min-width: 80px; outline: none; font-size: 16px; line-height: 1.2; white-space: pre-wrap; word-break: break-word; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeInDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h2>
+      <img src="https://lh3.googleusercontent.com/d/1x6kRnbqG90JpFL2X6Vwnm6-igezkZ_6u=s64" alt="Logo" class="title-logo">
+      Merger Ni Boss Javs
+    </h2>
+    <div class="theme-switch-wrapper">
+      <span>Dark Mode</span>
+      <label class="theme-switch" for="themeToggle">
+        <input type="checkbox" id="themeToggle" onchange="toggleTheme(this)">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+  <div class="input-row" style="flex-wrap:wrap;">
+    <select id="sourceProvider" style="padding:12px;border:1px solid var(--card-border);border-radius:8px;background:var(--input-bg);color:var(--text-main);">
+      <option value="google">Google Drive folder</option>
+      <option value="sharepoint">SharePoint folder</option>
+    </select>
+    <input type="url" id="folderUrl" placeholder="Paste Google Drive or SharePoint folder sharing link...">
+    <button id="loadBtn" onclick="fetchFiles()">Load Folder</button>
+    <input type="file" id="localFileUploader" accept=".pdf,image/png,image/jpeg,image/jpg,.xlsx,.csv" multiple style="display:none;" onchange="handleLocalFileUpload(event)">
+    <button class="btn-secondary" style="background: var(--panel-bg);" onclick="document.getElementById('localFileUploader').click()">📁 Upload Local File</button>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--text-muted);">
+    <span>Cloud access:</span>
+    {% if google_ready %}<a href="{{ url_for('google_start') }}">{% if google_connected %}Google Drive connected{% else %}Connect Google Drive{% endif %}</a>{% else %}<span>Google OAuth not configured</span>{% endif %}
+    <span>•</span>
+    {% if ms_ready %}<a href="{{ url_for('microsoft_start') }}">{% if ms_connected %}Microsoft 365 connected{% else %}Connect Microsoft 365{% endif %}</a>{% else %}<span>Microsoft OAuth not configured</span>{% endif %}
+  </div>
+</header>
+
+<div id="status" class="status"></div>
+
+<div class="workspace" id="workspace" style="display: none;">
+  
+  <!-- LEFT PANEL: File List -->
+  <div class="left-panel">
+    <div class="panel-title">
+      <span>Files List</span>
+      <span style="font-size: 11px; color: var(--text-muted); font-weight: normal;">Drag ☰ to reorder</span>
+    </div>
+    <ul id="fileList" class="file-list"></ul>
+  </div>
+
+  <!-- CENTER PANEL: Page Viewer Grid -->
+  <div class="center-panel">
+    <div class="panel-title">
+      <span>Folder Page Viewer</span>
+      <div style="display:flex; gap: 8px;">
+        <button class="btn-secondary" style="padding: 6px 12px; font-size: 11px;" onclick="toggleAllPages(true)">Select All</button>
+        <button class="btn-secondary" style="padding: 6px 12px; font-size: 11px;" onclick="toggleAllPages(false)">Deselect All</button>
+      </div>
+    </div>
+    <div class="grid-container" id="gridContainer">
+      <p style="text-align: center; color: var(--text-muted); margin-top: 40px;">Select or load a folder to render pages.</p>
+    </div>
+  </div>
+
+  <!-- NEW RIGHT PANEL: Inspector / Hover Preview & File Details -->
+  <div class="right-inspector-panel">
+    <div class="panel-title">
+      <span>File Inspector</span>
+    </div>
+    <div class="inspector-canvas-box">
+      <canvas id="inspectorCanvas"></canvas>
+      <div id="inspectorCanvasPlaceholder" style="color: var(--text-muted); font-size: 12px; text-align: center;">Hover over any card to view image preview</div>
+    </div>
+
+    <div class="metadata-list">
+      <div class="metadata-item">
+        <span class="metadata-label">File Name</span>
+        <span class="metadata-value" id="metaName">-</span>
+      </div>
+      <div class="metadata-item">
+        <span class="metadata-label">File Type</span>
+        <span class="metadata-value" id="metaType">-</span>
+      </div>
+      <div class="metadata-item">
+        <span class="metadata-label">File Size</span>
+        <span class="metadata-value" id="metaSize">-</span>
+      </div>
+      <div class="metadata-item">
+        <span class="metadata-label">Date Created</span>
+        <span class="metadata-value" id="metaCreated">-</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Draggable & Collapsible Floating Output Options Card -->
+  <div class="draggable-floating-card" id="floatingExportCard">
+    <div class="card-drag-header" id="floatingExportHeader">
+      <span>⋮⋮ Export Options</span>
+      <div class="card-collapse-btn" id="collapseBtn" onclick="toggleCardCollapse(event)">−</div>
+    </div>
+    
+    <div class="card-content-body" id="floatingCardBody">
+      <div>
+        <label for="outputName" style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Output File Name:</label>
+        <input type="text" id="outputName" value="Merged_Output.pdf" style="margin-top: 4px;">
+      </div>
+
+      <div class="save-options">
+        <span style="font-weight: 700; display: block; margin-bottom: 8px; color: var(--text-main); font-size: 11px; text-transform: uppercase;">Export Destination:</span>
+        <select id="outputProvider" onchange="refreshOutputFolders()" style="width:100%;padding:9px;margin-bottom:10px;border:1px solid var(--card-border);border-radius:6px;background:var(--panel-bg);color:var(--text-main);">
+          <option value="download">Download to this device</option>
+          <option value="google">Save to Google Drive</option>
+          <option value="sharepoint">Save to SharePoint</option>
+        </select>
+        <select id="outputFolder" style="width:100%;padding:9px;margin-bottom:10px;border:1px solid var(--card-border);border-radius:6px;background:var(--panel-bg);color:var(--text-main);display:none;"><option value="">Load a destination folder first</option></select>
+        <span style="font-weight: 700; display: block; margin-bottom: 8px; color: var(--text-main); font-size: 11px; text-transform: uppercase;">Save Location:</span>
+        <label>
+          <input type="radio" name="saveLoc" value="main" onchange="toggleSubfolderInput()"> Save to Main Folder
+        </label>
+        <label>
+          <input type="radio" name="saveLoc" value="subfolder" checked onchange="toggleSubfolderInput()"> Save to Subfolder
+        </label>
+        <input type="text" id="subfolderName" value="For Merging" placeholder="Subfolder Name..." style="margin-top: 6px;">
+      </div>
+
+      <button class="btn-success" id="mergeBtn" onclick="startMerge()">Merge & Export PDF</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Full Screen Modal Viewer for Annotations -->
+<div id="pdfModal" class="modal-overlay">
+  <div class="modal-header">
+    <span id="modalTitle" style="font-weight: 700;">PDF Full Screen Viewer</span>
+    <div>
+      <button class="btn-success" style="padding: 6px 14px; font-size: 12px; margin-right: 8px;" onclick="saveAnnotations()">💾 Save Annotations</button>
+      <button class="btn-danger" style="padding: 6px 14px; font-size: 12px;" onclick="closeModal()">Close Viewer</button>
+    </div>
+  </div>
+  
+  <div class="modal-body" id="modalBody">
+    <div class="modal-canvas-wrapper" id="modalCanvasWrapper">
+      <canvas id="modalCanvas"></canvas>
+      <div id="annotationLayer" class="annotation-layer"></div>
+    </div>
+  </div>
+
+  <div class="modal-toolbar">
+    <div class="toolbar-group">
+      <button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="addTextAnnotation()">+ Add Text</button>
+      <label>Font: <input type="color" id="textColor" value="#ffffff"></label>
+      <label>BG: <input type="color" id="textBgColor" value="#e53935"></label>
+    </div>
+    <div class="toolbar-group">
+      <button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="addShapeAnnotation()">+ Add Shape</button>
+      <label>Fill: <input type="color" id="shapeFillColor" value="#e53935"></label>
+      <label>Border: <input type="color" id="shapeBorderColor" value="#1e293b"></label>
+    </div>
+    <div class="toolbar-group">
+      <input type="url" id="sigFolderUrl" placeholder="Signatures Folder GDrive URL..." style="padding: 4px 8px; font-size: 12px; width: 170px;">
+      <button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="loadSignatures()">Get Signatures</button>
+      <div class="signature-container" id="signatureList"></div>
+    </div>
+    <div class="toolbar-group">
+      <input type="file" id="imageUploader" accept="image/*" style="display:none;" onchange="handleImageUpload(event)">
+      <button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="document.getElementById('imageUploader').click()">Insert Image</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentFiles = [];
+  let currentFolderId = '';
+  let availableFolders = []; 
+  let sortableInstance = null;
+  let globalGridSortable = null;
+
+  let activeModalFile = null;
+  let activeModalPage = 1;
+  let activeModalSheetId = null;
+  let currentViewportScale = 1.5;
+
+  let masterPagesSequence = [];
+  const MAX_QUEUE_BYTES = 100 * 1024 * 1024;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    makeCardDraggable(document.getElementById("floatingExportCard"), document.getElementById("floatingExportHeader"));
+    if (localStorage.getItem('theme') === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.getElementById('themeToggle').checked = true;
+    }
+  });
+
+  function toggleTheme(checkbox) {
+    if (checkbox.checked) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('theme', 'light');
+    }
+  }
+
+  function makeCardDraggable(cardEl, headerEl) {
+    let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+    headerEl.onmousedown = dragMouseDown;
+
+    function dragMouseDown(e) {
+      if (e.target.classList.contains('card-collapse-btn')) return;
+      e.preventDefault();
+      pos3 = e.clientX;
+      pos4 = e.clientY;
+      document.onmouseup = closeDragElement;
+      document.onmousemove = elementDrag;
+    }
+
+    function elementDrag(e) {
+      e.preventDefault();
+      pos1 = pos3 - e.clientX;
+      pos2 = pos4 - e.clientY;
+      pos3 = e.clientX;
+      pos4 = e.clientY;
+
+      cardEl.style.top = (cardEl.offsetTop - pos2) + "px";
+      cardEl.style.left = (cardEl.offsetLeft - pos1) + "px";
+      cardEl.style.bottom = "auto";
+      cardEl.style.right = "auto";
+    }
+
+    function closeDragElement() {
+      document.onmouseup = null;
+      document.onmousemove = null;
+    }
+  }
+
+  function toggleCardCollapse(e) {
+    e.stopPropagation();
+    const body = document.getElementById('floatingCardBody');
+    const btn = document.getElementById('collapseBtn');
+    
+    if (body.classList.contains('collapsed')) {
+      body.classList.remove('collapsed');
+      btn.innerText = '−';
+    } else {
+      body.classList.add('collapsed');
+      btn.innerText = '+';
+    }
+  }
+
+  function setStatus(msg, type) {
+    const statusEl = document.getElementById('status');
+    statusEl.className = 'status ' + type;
+    statusEl.innerHTML = msg;
+  }
+
+  function toggleSubfolderInput() {
+    const isSub = document.querySelector('input[name="saveLoc"]:checked').value === 'subfolder';
+    document.getElementById('subfolderName').style.display = isSub ? 'block' : 'none';
+  }
+
+  // Local PDFs/images stay in browser memory. Local XLSX tabs are converted on demand.
+  async function handleLocalFileUpload(event) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+    document.getElementById('workspace').style.display = 'flex';
+    setStatus(`Processing ${files.length} local file(s)...`, 'info');
+    try {
+      for (const f of files) {
+        if (f.size > 25 * 1024 * 1024) throw new Error(`${f.name} exceeds the 25 MB per-file limit.`);
+        const queuedBytes = currentFiles.reduce((sum, item) => sum + (item.size || 0), 0);
+        if (queuedBytes + f.size > MAX_QUEUE_BYTES) throw new Error('The merger queue is limited to 100 MB total. Remove files before adding more.');
+        const ext = f.name.toLowerCase().split('.').pop();
+        const isXlsx = ext === 'xlsx';
+        const isCsv = ext === 'csv';
+        let bytes = new Uint8Array(await f.arrayBuffer());
+        const extensionMimes = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv' };
+        let mimeType = f.type || extensionMimes[ext] || 'application/octet-stream';
+        if (mimeType === 'image/jpg') mimeType = 'image/jpeg';
+        let sheets = [];
+        if (isXlsx) {
+          const form = new FormData(); form.append('file', f, f.name);
+          const response = await apiFetch('/api/local/sheets', { method: 'POST', body: form });
+          const result = await response.json();
+          if (!response.ok || !result.success) throw new Error(result.error || `Unable to read ${f.name}`);
+          sheets = result.sheets || [];
+        } else if (isCsv) {
+          const form = new FormData(); form.append('file', f, f.name);
+          const response = await apiFetch('/api/local/convert', { method: 'POST', body: form });
+          if (!response.ok) throw new Error(await responseError(response));
+          bytes = new Uint8Array(await response.arrayBuffer()); mimeType = 'application/pdf';
+        }
+        const base64Data = (isXlsx ? null : uint8ArrayToBase64(bytes));
+        const isImage = mimeType.startsWith('image/');
+        const isPdf = mimeType === 'application/pdf';
+        const newFile = { id: 'local_' + crypto.randomUUID(), name: f.name, mimeType, size: f.size,
+          created: new Date().toLocaleString(), base64: base64Data, pdfDoc: null, isSheet: sheets.length > 0,
+          isImage, isLocal: true, provider: 'local', localFile: isXlsx ? f : null, sheets,
+          selectedSheets: sheets.map(x => x.id), selectedPages: [], pageOrder: [],
+          totalPages: sheets.length || (isImage ? 1 : 0), annotations: {}, sheetPdfs: {} };
+        if (isPdf) {
+          newFile.pdfDoc = await pdfjsLib.getDocument({ data: base64ToUint8Array(base64Data) }).promise;
+          newFile.totalPages = newFile.pdfDoc.numPages;
+          newFile.selectedPages = Array.from({ length: newFile.totalPages }, (_, p) => p + 1);
+          newFile.pageOrder = [...newFile.selectedPages];
+        } else if (isImage) { newFile.selectedPages = [1]; newFile.pageOrder = [1]; }
+        currentFiles.push(newFile);
+      }
+      renderFileList(); rebuildMasterSequence(); renderPageViewerGrid();
+      setStatus('Local files added to the mixed-source merger queue.', 'success');
+    } catch (err) { onError(err); }
+    finally { event.target.value = ''; }
+  }
+
+  async function fetchFiles() {
+    const url = document.getElementById('folderUrl').value.trim();
+    const provider = document.getElementById('sourceProvider').value;
+    if (!url) return setStatus('Paste a folder link first.', 'error');
+    setStatus('Scanning cloud folder...', 'info');
+    document.getElementById('loadBtn').disabled = true;
+    try {
+      const response = await apiFetch('/api/sources/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider, url }) });
+      const res = await response.json();
+      if (!response.ok || !res.success) throw new Error(res.error || 'Folder scan failed.');
+      await onFilesLoaded(res);
+    } catch (err) { onError(err); }
+    finally { document.getElementById('loadBtn').disabled = false; }
+  }
+
+  async function onFilesLoaded(res) {
+    if (!res.files) return setStatus('Folder scan returned an invalid response.', 'error');
+    const provider = res.provider || (res.files[0] && res.files[0].provider) || document.getElementById('sourceProvider').value;
+    availableFolders.push({ id: res.folderId, provider, name: res.folderName || 'Loaded folder' });
+    currentFolderId = res.folderId;
+    refreshOutputFolders();
+    if (!res.files.length) return setStatus('No supported files found. The folder is still available as an export destination.', 'info');
+    const incomingBytes = res.files.reduce((sum, f) => sum + (Number(f.size) || 0), 0);
+    const queuedBytes = currentFiles.reduce((sum, f) => sum + (Number(f.size) || 0), 0);
+    if (queuedBytes + incomingBytes > MAX_QUEUE_BYTES) return setStatus('This folder would exceed the 100 MB total merger queue limit. Load a smaller folder or remove queued files first.', 'error');
+    const incoming = res.files.map(f => {
+      const isSheet = Array.isArray(f.sheets) && f.sheets.length > 0;
+      return { ...f, base64: null, pdfDoc: null, isSheet, isImage: (f.mimeType || '').startsWith('image/'),
+        isLocal: false, selectedSheets: isSheet ? f.sheets.map(x => x.id) : [], selectedPages: [], pageOrder: [],
+        totalPages: isSheet ? f.sheets.length : ((f.mimeType || '').startsWith('image/') ? 1 : 0), annotations: {}, sheetPdfs: {} };
+    });
+    currentFiles = currentFiles.concat(incoming);
+    document.getElementById('workspace').style.display = 'flex';
+    renderFileList(); refreshOutputFolders();
+    setStatus(`Added ${incoming.length} file(s) from ${escapeHtml(res.folderName || 'cloud folder')}. Loading previews...`, 'info');
+    await loadAllPages();
+  }
+
+  function renderFileList() {
+    const ul = document.getElementById('fileList');
+    ul.innerHTML = '';
+
+    currentFiles.forEach((file) => {
+      const li = document.createElement('li');
+      li.className = 'file-item';
+      li.dataset.id = file.id;
+
+      let icon = '📄';
+      if (file.isImage) icon = '🖼️';
+      if (file.isSheet) icon = '📊';
+
+      const countLabel = file.isSheet
+        ? `${file.selectedSheets.length}/${file.totalPages} tabs`
+        : `${file.selectedPages.length}/${file.totalPages} pgs`;
+
+      li.innerHTML = `
+        <span class="drag-handle">☰</span>
+        <span class="file-name">${icon} ${escapeHtml(file.name)} ${file.isLocal ? '<small style="color:var(--accent-red);">(Local)</small>' : `<small style="color:var(--text-muted);">(${escapeHtml(file.provider || 'Cloud')})</small>`}</span>
+        <span class="page-count-badge" id="badge-${file.id}">${countLabel}</span>
+        <button type="button" class="file-remove" title="Remove from queue" aria-label="Remove ${escapeHtml(file.name)}">×</button>
+      `;
+      li.querySelector('.file-remove').addEventListener('click', (event) => {
+        event.stopPropagation();
+        currentFiles = currentFiles.filter(item => item.id !== file.id);
+        renderFileList(); rebuildMasterSequence(); renderPageViewerGrid();
+        setStatus(`Removed ${escapeHtml(file.name)} from the merger queue.`, 'info');
+      });
+      ul.appendChild(li);
+    });
+
+    if (sortableInstance) sortableInstance.destroy();
+    sortableInstance = new Sortable(ul, {
+      animation: 150,
+      handle: '.drag-handle',
+      onEnd: function () {
+        const newOrderIds = Array.from(ul.querySelectorAll('.file-item')).map(li => li.dataset.id);
+        currentFiles.sort((a, b) => newOrderIds.indexOf(a.id) - newOrderIds.indexOf(b.id));
+        rebuildMasterSequence();
+        renderPageViewerGrid();
+      }
+    });
+  }
+
+  async function loadAllPages() {
+    for (let i = 0; i < currentFiles.length; i++) {
+      const file = currentFiles[i];
+
+      if (file.isSheet) {
+        document.getElementById(`badge-${file.id}`).innerText = `${file.selectedSheets.length}/${file.totalPages} tabs`;
+        continue;
+      }
+
+      if (!file.base64 && !file.isLocal) {
+        const fileRes = await getFileDataPromise(file.id);
+        if (!fileRes.success) throw new Error(`Unable to load ${file.name}: ${fileRes.error || 'download failed'}`);
+        file.base64 = fileRes.base64;
+        file.mimeType = fileRes.mimeType || file.mimeType;
+        if (fileRes.size) file.size = fileRes.size;
+        if (fileRes.created) file.created = fileRes.created;
+      }
+
+      if (file.isImage) {
+        file.totalPages = 1;
+        file.selectedPages = [1];
+        file.pageOrder = [1];
+      } else if (!file.pdfDoc && file.base64) {
+        const pdfBytes = base64ToUint8Array(file.base64);
+        file.pdfDoc = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
+        file.totalPages = file.pdfDoc.numPages;
+        file.selectedPages = Array.from({ length: file.totalPages }, (_, p) => p + 1);
+        file.pageOrder = Array.from({ length: file.totalPages }, (_, p) => p + 1);
+      }
+
+      document.getElementById(`badge-${file.id}`).innerHTML = `${file.selectedPages.length}/${file.totalPages} pgs`;
+    }
+
+    rebuildMasterSequence();
+    renderPageViewerGrid();
+    setStatus('Ready to merge.', 'info');
+  }
+
+  function rebuildMasterSequence() {
+    masterPagesSequence = [];
+    currentFiles.forEach(file => {
+      if (file.isSheet) {
+        file.sheets.forEach(sheet => {
+          masterPagesSequence.push({
+            uid: `sheet_${file.id}_${sheet.id}`,
+            fileId: file.id,
+            type: 'sheet',
+            sheetId: sheet.id,
+            name: `${file.name} - Tab: ${sheet.name}`,
+            sheetObj: sheet
+          });
+        });
+      } else {
+        const pageOrder = file.pageOrder?.length ? file.pageOrder : Array.from({ length: file.totalPages }, (_, p) => p + 1);
+        pageOrder.forEach(pageNum => {
+          masterPagesSequence.push({
+            uid: `page_${file.id}_${pageNum}`,
+            fileId: file.id,
+            type: 'page',
+            pageNum: pageNum,
+            name: file.isImage ? file.name : `${file.name} - Pg ${pageNum}`
+          });
+        });
+      }
+    });
+  }
+
+  function renderPageViewerGrid() {
+    const container = document.getElementById('gridContainer');
+    container.innerHTML = '';
+
+    const grid = document.createElement('div');
+    grid.className = 'pages-grid';
+    grid.id = 'globalPagesGrid';
+
+    masterPagesSequence.forEach((item) => {
+      const file = currentFiles.find(f => f.id === item.fileId);
+      if (!file) return;
+
+      const isSelected = item.type === 'sheet'
+        ? file.selectedSheets.includes(item.sheetId)
+        : file.selectedPages.includes(item.pageNum);
+
+      const card = document.createElement('div');
+      card.className = `page-card ${isSelected ? 'selected' : 'excluded'}`;
+      card.dataset.uid = item.uid;
+      card.id = `card_${item.uid}`;
+
+      card.onclick = (e) => {
+        if (e.target.tagName !== 'INPUT') {
+          if (item.type === 'sheet') {
+            openSheetModal(file, item.sheetObj);
+          } else {
+            openPdfModal(file, item.pageNum);
+          }
+        }
+      };
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = isSelected;
+      checkbox.onclick = (e) => e.stopPropagation();
+      checkbox.onchange = (e) => toggleGlobalItem(item, e.target.checked);
+
+      const canvas = document.createElement('canvas');
+      const label = document.createElement('div');
+      label.className = 'page-label';
+      label.innerText = item.name;
+
+      attachInspectorEvents(card, file, item);
+
+      card.appendChild(checkbox);
+      card.appendChild(canvas);
+      card.appendChild(label);
+      grid.appendChild(card);
+
+      if (item.type === 'sheet') {
+        renderSheetCanvas(file, item.sheetId, canvas);
+      } else if (file.isImage) {
+        renderImageCanvas(file.base64, file.mimeType, canvas);
+      } else if (file.pdfDoc) {
+        renderCanvas(file.pdfDoc, item.pageNum, canvas);
+      }
+    });
+
+    container.appendChild(grid);
+
+    if (globalGridSortable) globalGridSortable.destroy();
+    globalGridSortable = new Sortable(grid, {
+      animation: 200,
+      draggable: '.page-card',
+      ghostClass: 'page-drag-ghost',
+      chosenClass: 'page-drag-chosen',
+      dragClass: 'page-dragging',
+      onEnd: function () {
+        const newUids = Array.from(grid.querySelectorAll('.page-card')).map(card => card.dataset.uid);
+        masterPagesSequence.sort((a, b) => newUids.indexOf(a.uid) - newUids.indexOf(b.uid));
+      }
+    });
+  }
+
+  // Right Panel Inspector Events
+  function attachInspectorEvents(element, file, item) {
+    element.addEventListener('mouseenter', async () => {
+      document.getElementById('inspectorCanvasPlaceholder').style.display = 'none';
+      const canvas = document.getElementById('inspectorCanvas');
+      canvas.style.display = 'block';
+
+      // Render Hover Preview in Inspector Canvas
+      if (item.type === 'sheet') {
+        let pdfDoc = file.sheetPdfs[item.sheetId];
+        if (!pdfDoc) {
+          const sheetPdfRes = await getSheetTabPdfPromise(file.id, item.sheetId);
+          if (sheetPdfRes.success) {
+            pdfDoc = await pdfjsLib.getDocument({ data: base64ToUint8Array(sheetPdfRes.base64) }).promise;
+            file.sheetPdfs[item.sheetId] = pdfDoc;
+          }
+        }
+        if (pdfDoc) {
+          const page = await pdfDoc.getPage(1);
+          const viewport = page.getViewport({ scale: 0.6 });
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
+        }
+      } else if (file.isImage) {
+        renderImageCanvas(file.base64, file.mimeType, canvas);
+      } else if (file.pdfDoc) {
+        const page = await file.pdfDoc.getPage(item.pageNum);
+        const viewport = page.getViewport({ scale: 0.6 });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
+      }
+
+      // Update Inspector Metadata
+      document.getElementById('metaName').innerText = file.name;
+      document.getElementById('metaType').innerText = file.mimeType || 'Unknown';
+      document.getElementById('metaSize').innerText = formatBytes(file.size);
+      document.getElementById('metaCreated').innerText = file.created || 'N/A';
+    });
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes || isNaN(bytes)) return 'Unknown';
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+
+  function toggleGlobalItem(item, isChecked) {
+    const file = currentFiles.find(f => f.id === item.fileId);
+    if (!file) return;
+
+    if (item.type === 'sheet') {
+      if (isChecked) {
+        if (!file.selectedSheets.includes(item.sheetId)) file.selectedSheets.push(item.sheetId);
+      } else {
+        file.selectedSheets = file.selectedSheets.filter(id => id !== item.sheetId);
+      }
+      document.getElementById(`badge-${file.id}`).innerText = `${file.selectedSheets.length}/${file.totalPages} tabs`;
+    } else {
+      if (isChecked) {
+        if (!file.selectedPages.includes(item.pageNum)) file.selectedPages.push(item.pageNum);
+      } else {
+        file.selectedPages = file.selectedPages.filter(p => p !== item.pageNum);
+      }
+      document.getElementById(`badge-${file.id}`).innerText = `${file.selectedPages.length}/${file.totalPages} pgs`;
+    }
+
+    const card = document.getElementById(`card_${item.uid}`);
+    if (card) card.className = `page-card ${isChecked ? 'selected' : 'excluded'}`;
+  }
+
+  function toggleAllPages(selectAll) {
+    currentFiles.forEach(file => {
+      if (file.isSheet) {
+        file.selectedSheets = selectAll ? file.sheets.map(s => s.id) : [];
+        document.getElementById(`badge-${file.id}`).innerText = `${file.selectedSheets.length}/${file.totalPages} tabs`;
+      } else {
+        file.selectedPages = selectAll ? Array.from({ length: file.totalPages }, (_, p) => p + 1) : [];
+        document.getElementById(`badge-${file.id}`).innerText = `${file.selectedPages.length}/${file.totalPages} pgs`;
+      }
+    });
+    renderPageViewerGrid();
+  }
+
+  async function renderSheetCanvas(file, sheetId, canvas) {
+    let pdfDoc = file.sheetPdfs[sheetId];
+    if (!pdfDoc) {
+      const sheetPdfRes = await getSheetTabPdfPromise(file.id, sheetId);
+      if (!sheetPdfRes.success) return;
+      pdfDoc = await pdfjsLib.getDocument({ data: base64ToUint8Array(sheetPdfRes.base64) }).promise;
+      file.sheetPdfs[sheetId] = pdfDoc;
+    }
+    const page = await pdfDoc.getPage(1);
+    const viewport = page.getViewport({ scale: 0.2 });
+    const context = canvas.getContext('2d');
+    canvas.height = viewport.height;
+    canvas.width = viewport.width;
+    await page.render({ canvasContext: context, viewport: viewport }).promise;
+  }
+
+  async function renderCanvas(pdfDoc, pageNum, canvas) {
+    const page = await pdfDoc.getPage(pageNum);
+    const viewport = page.getViewport({ scale: 0.25 });
+    const context = canvas.getContext('2d');
+    canvas.height = viewport.height;
+    canvas.width = viewport.width;
+    await page.render({ canvasContext: context, viewport: viewport }).promise;
+  }
+
+  function renderImageCanvas(base64, mimeType, canvas) {
+    const img = new Image();
+    img.onload = () => {
+      const context = canvas.getContext('2d');
+      canvas.width = 120;
+      canvas.height = 120;
+      context.drawImage(img, 0, 0, 120, 120);
+    };
+    img.src = `data:${mimeType};base64,${base64}`;
+  }
+
+  async function openPdfModal(file, pageNum) {
+    activeModalFile = file;
+    activeModalPage = pageNum;
+    activeModalSheetId = null;
+
+    document.getElementById('modalTitle').innerText = `${file.name} ${file.isImage ? '' : '- Page ' + pageNum} (Full View)`;
+    document.getElementById('pdfModal').style.display = 'flex';
+    document.getElementById('annotationLayer').innerHTML = '';
+
+    const canvas = document.getElementById('modalCanvas');
+    const wrapper = document.getElementById('modalCanvasWrapper');
+
+    if (file.isImage) {
+      const img = new Image();
+      img.onload = () => {
+        canvas.width = img.width;
+        canvas.height = img.height;
+        wrapper.style.width = img.width + 'px';
+        wrapper.style.height = img.height + 'px';
+        canvas.getContext('2d').drawImage(img, 0, 0);
+      };
+      img.src = `data:${file.mimeType};base64,${file.base64}`;
+    } else {
+      const page = await file.pdfDoc.getPage(pageNum);
+      currentViewportScale = 1.5;
+      const viewport = page.getViewport({ scale: currentViewportScale });
+      
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      wrapper.style.width = viewport.width + 'px';
+      wrapper.style.height = viewport.height + 'px';
+
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
+    }
+
+    document.getElementById('modalBody').scrollTop = 0;
+
+    if (file.annotations && file.annotations[pageNum]) {
+      restorePageAnnotations(file.annotations[pageNum]);
+    }
+  }
+
+  async function openSheetModal(file, sheet) {
+    activeModalFile = file;
+    activeModalSheetId = sheet.id;
+    activeModalPage = sheet.id;
+
+    document.getElementById('modalTitle').innerText = `${file.name} - Tab: ${sheet.name} (Full View)`;
+    document.getElementById('pdfModal').style.display = 'flex';
+    document.getElementById('annotationLayer').innerHTML = '';
+
+    const canvas = document.getElementById('modalCanvas');
+    const wrapper = document.getElementById('modalCanvasWrapper');
+
+    let pdfDoc = file.sheetPdfs[sheet.id];
+    if (!pdfDoc) {
+      const sheetPdfRes = await getSheetTabPdfPromise(file.id, sheet.id);
+      if (!sheetPdfRes.success) return alert("Failed to fetch sheet preview.");
+      pdfDoc = await pdfjsLib.getDocument({ data: base64ToUint8Array(sheetPdfRes.base64) }).promise;
+      file.sheetPdfs[sheet.id] = pdfDoc;
+    }
+
+    const page = await pdfDoc.getPage(1);
+    currentViewportScale = 1.5;
+    const viewport = page.getViewport({ scale: currentViewportScale });
+
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    wrapper.style.width = viewport.width + 'px';
+    wrapper.style.height = viewport.height + 'px';
+
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
+    document.getElementById('modalBody').scrollTop = 0;
+
+    if (file.annotations && file.annotations[sheet.id]) {
+      restorePageAnnotations(file.annotations[sheet.id]);
+    }
+  }
+
+  function closeModal() {
+    document.getElementById('pdfModal').style.display = 'none';
+  }
+
+  function saveAnnotations() {
+    if (!activeModalFile) return;
+
+    const items = document.querySelectorAll('#annotationLayer .draggable-annotation');
+    const pageAnnots = [];
+
+    items.forEach(item => {
+      const type = item.dataset.type;
+      const scale = activeModalFile.isImage ? 1 : currentViewportScale;
+      const left = parseFloat(item.style.left) / scale;
+      const top = parseFloat(item.style.top) / scale;
+
+      if (type === 'text') {
+        const textDiv = item.querySelector('.draggable-text');
+        pageAnnots.push({
+          type: 'text',
+          text: textDiv.innerText,
+          color: textDiv.style.color,
+          bgColor: textDiv.style.backgroundColor,
+          x: left,
+          y: top,
+          width: textDiv.offsetWidth / scale,
+          height: textDiv.offsetHeight / scale
+        });
+      } else if (type === 'shape') {
+        const shapeDiv = item.querySelector('.shape-element');
+        pageAnnots.push({
+          type: 'shape',
+          fill: shapeDiv.dataset.fill,
+          border: shapeDiv.dataset.border,
+          x: left,
+          y: top,
+          width: shapeDiv.offsetWidth / scale,
+          height: shapeDiv.offsetHeight / scale
+        });
+      } else if (type === 'image') {
+        const img = item.querySelector('img');
+        pageAnnots.push({
+          type: 'image',
+          src: img.src,
+          x: left,
+          y: top,
+          width: img.offsetWidth / scale,
+          height: img.offsetHeight / scale
+        });
+      }
+    });
+
+    if (!activeModalFile.annotations) activeModalFile.annotations = {};
+    activeModalFile.annotations[activeModalPage] = pageAnnots;
+
+    alert(`Saved ${pageAnnots.length} annotations!`);
+  }
+
+  function restorePageAnnotations(annots) {
+    const scale = (activeModalFile && activeModalFile.isImage) ? 1 : currentViewportScale;
+    annots.forEach(ann => {
+      if (ann.type === 'text') {
+        addTextAnnotation(ann.text, ann.color, ann.bgColor, ann.x * scale, ann.y * scale);
+      } else if (ann.type === 'shape') {
+        addShapeAnnotation(ann.fill, ann.border, ann.x * scale, ann.y * scale, ann.width * scale, ann.height * scale);
+      } else if (ann.type === 'image') {
+        addDraggableImage(ann.src, ann.x * scale, ann.y * scale, ann.width * scale);
+      }
+    });
+  }
+
+  function createAnnotationContainer(type, posX, posY) {
+    const container = document.createElement('div');
+    container.className = 'draggable-annotation';
+    container.dataset.type = type;
+    container.style.top = (posY || 30) + 'px';
+    container.style.left = (posX || 30) + 'px';
+
+    const removeBtn = document.createElement('div');
+    removeBtn.className = 'remove-btn';
+    removeBtn.innerHTML = '✕';
+    removeBtn.onclick = (e) => {
+      e.stopPropagation();
+      container.remove();
+    };
+    container.appendChild(removeBtn);
+
+    container.addEventListener('click', (e) => {
+      if (e.target.classList.contains('remove-btn') ||
+          e.target.classList.contains('resize-handle')) return;
+
+      document.querySelectorAll('.draggable-annotation').forEach(el => {
+        el.classList.remove('selected-element', 'image-resizable');
+      });
+
+      container.classList.add('selected-element');
+      if (type === 'image') container.classList.add('image-resizable');
+    });
+
+    makeElementDraggable(container);
+
+    if (type === 'image') {
+      const resizeHandle = document.createElement('div');
+      resizeHandle.className = 'resize-handle';
+      resizeHandle.title = 'Drag to resize';
+      container.appendChild(resizeHandle);
+      makeImageResizable(container, resizeHandle);
+    }
+
+    document.getElementById('annotationLayer').appendChild(container);
+    return container;
+  }
+
+  function makeElementDraggable(elm) {
+    let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+
+    elm.onmousedown = dragMouseDown;
+
+    function dragMouseDown(e) {
+      if (e.target.classList.contains('remove-btn') ||
+          e.target.classList.contains('resize-handle')) return;
+
+      document.querySelectorAll('.draggable-annotation').forEach(el => {
+        el.classList.remove('selected-element', 'image-resizable');
+      });
+
+      elm.classList.add('selected-element');
+      if (elm.dataset.type === 'image') elm.classList.add('image-resizable');
+
+      pos3 = e.clientX;
+      pos4 = e.clientY;
+      document.onmouseup = closeDragElement;
+      document.onmousemove = elementDrag;
+    }
+
+    function elementDrag(e) {
+      e.preventDefault();
+      pos1 = pos3 - e.clientX;
+      pos2 = pos4 - e.clientY;
+      pos3 = e.clientX;
+      pos4 = e.clientY;
+
+      elm.style.top = (elm.offsetTop - pos2) + "px";
+      elm.style.left = (elm.offsetLeft - pos1) + "px";
+    }
+
+    function closeDragElement() {
+      document.onmouseup = null;
+      document.onmousemove = null;
+    }
+  }
+
+  function makeImageResizable(container, handle) {
+    let startX = 0;
+    let startWidth = 0;
+    let startHeight = 0;
+
+    handle.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const img = container.querySelector('img');
+      if (!img) return;
+
+      document.querySelectorAll('.draggable-annotation').forEach(el => {
+        el.classList.remove('selected-element', 'image-resizable');
+      });
+
+      container.classList.add('selected-element', 'image-resizable');
+
+      startX = e.clientX;
+      startWidth = img.offsetWidth;
+      startHeight = img.offsetHeight;
+
+      const aspectRatio = startHeight / startWidth;
+
+      function resize(e2) {
+        e2.preventDefault();
+
+        const deltaX = e2.clientX - startX;
+        const newWidth = Math.max(40, startWidth + deltaX);
+        const newHeight = Math.max(40, newWidth * aspectRatio);
+
+        img.style.width = newWidth + 'px';
+        img.style.height = newHeight + 'px';
+      }
+
+      function stopResize() {
+        document.removeEventListener('mousemove', resize);
+        document.removeEventListener('mouseup', stopResize);
+      }
+
+      document.addEventListener('mousemove', resize);
+      document.addEventListener('mouseup', stopResize);
+    });
+  }
+
+  function addTextAnnotation(text, color, bgColor, x, y) {
+    const textColor = color || document.getElementById('textColor').value;
+    const textBgColor = bgColor || document.getElementById('textBgColor').value;
+    
+    const container = createAnnotationContainer('text', x, y);
+    const textDiv = document.createElement('div');
+    textDiv.className = 'draggable-text';
+    textDiv.contentEditable = "true";
+    textDiv.innerText = text || 'Click to edit text';
+    textDiv.style.color = textColor;
+    textDiv.style.backgroundColor = textBgColor;
+    textDiv.style.border = '1px dashed #444';
+
+    container.appendChild(textDiv);
+  }
+
+  function addShapeAnnotation(fill, border, x, y, width, height) {
+    const fillColor = fill || document.getElementById('shapeFillColor').value;
+    const borderColor = border || document.getElementById('shapeBorderColor').value;
+    
+    const container = createAnnotationContainer('shape', x, y);
+    const shapeDiv = document.createElement('div');
+    shapeDiv.className = 'shape-element';
+    shapeDiv.dataset.fill = fillColor;
+    shapeDiv.dataset.border = borderColor;
+    shapeDiv.style.width = (width || 120) + 'px';
+    shapeDiv.style.height = (height || 120) + 'px';
+    shapeDiv.style.backgroundColor = fillColor;
+    shapeDiv.style.border = `3px solid ${borderColor}`;
+    shapeDiv.style.borderRadius = '4px';
+
+    container.appendChild(shapeDiv);
+  }
+
+  async function loadSignatures() {
+    const url = document.getElementById('sigFolderUrl').value.trim();
+    if (!url) return alert('Please enter a Google Drive folder URL for signatures.');
+    const container = document.getElementById('signatureList');
+    container.innerHTML = '<span style="font-size: 11px; color: var(--text-muted);">Loading...</span>';
+    try {
+      const response = await apiFetch('/api/signatures', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+      const res = await response.json();
+      container.innerHTML = '';
+      if (!response.ok || !res.success) throw new Error(res.error || 'Unable to load signatures.');
+      if (!res.images.length) return alert('No PNG/JPEG signatures found in folder.');
+      res.images.forEach(data => { const img = document.createElement('img'); img.src = data.src; img.className = 'signature-item'; img.title = data.name; img.onclick = () => addDraggableImage(data.src); container.appendChild(img); });
+    } catch (err) { container.innerHTML = ''; alert(err.message); }
+  }
+
+  function handleImageUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => addDraggableImage(event.target.result);
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }
+
+  function addDraggableImage(src, x, y, width, height) {
+    const container = createAnnotationContainer('image', x, y);
+    const img = document.createElement('img');
+    img.src = src;
+    img.style.width = (width || 180) + 'px';
+    img.style.height = height ? height + 'px' : 'auto';
+    img.style.display = 'block';
+
+    container.appendChild(img);
+    container.classList.add('selected-element', 'image-resizable');
+  }
+
+  async function applyAnnotationsToPage(newPage, annots) {
+    const pdfHeight = newPage.getHeight();
+
+    for (let a = 0; a < annots.length; a++) {
+      const ann = annots[a];
+      const pdfY = pdfHeight - ann.y - (ann.height || 20);
+
+      if (ann.type === 'text') {
+        newPage.drawText(ann.text || '', {
+          x: ann.x,
+          y: pdfY,
+          size: 14,
+          color: hexToPdfRgb(ann.color || '#ffffff')
+        });
+      } else if (ann.type === 'shape') {
+        newPage.drawRectangle({
+          x: ann.x,
+          y: pdfY,
+          width: ann.width,
+          height: ann.height,
+          color: hexToPdfRgb(ann.fill),
+          borderColor: hexToPdfRgb(ann.border),
+          borderWidth: 2
+        });
+      } else if (ann.type === 'image') {
+        try {
+          let embeddedImg;
+          if (ann.src.startsWith('data:image/png')) {
+            embeddedImg = await newPage.doc.embedPng(ann.src);
+          } else {
+            embeddedImg = await newPage.doc.embedJpg(ann.src);
+          }
+          newPage.drawImage(embeddedImg, {
+            x: ann.x,
+            y: pdfY,
+            width: ann.width,
+            height: ann.height
+          });
+        } catch (e) {
+          console.error("Failed to embed image annotation:", e);
+        }
+      }
+    }
+  }
+
+  async function startMerge() {
+    const mergeBtn = document.getElementById('mergeBtn');
+    mergeBtn.disabled = true;
+
+    try {
+      const mergedPdf = await PDFLib.PDFDocument.create();
+
+      for (let i = 0; i < masterPagesSequence.length; i++) {
+        const item = masterPagesSequence[i];
+        const file = currentFiles.find(f => f.id === item.fileId);
+        if (!file) continue;
+
+        if (item.type === 'sheet') {
+          if (!file.selectedSheets.includes(item.sheetId)) continue;
+
+          setStatus(`Converting sheet tab to PDF from <b>${escapeHtml(file.name)}</b>...`, 'info');
+          const sheetPdfRes = await getSheetTabPdfPromise(file.id, item.sheetId);
+          if (!sheetPdfRes.success) throw new Error(`Unable to export ${file.name} tab: ${sheetPdfRes.error || 'conversion failed'}`);
+
+          const donorPdf = await PDFLib.PDFDocument.load(base64ToUint8Array(sheetPdfRes.base64));
+          const copiedPages = await mergedPdf.copyPages(donorPdf, donorPdf.getPageIndices());
+          
+          for (let p = 0; p < copiedPages.length; p++) {
+            const newPage = mergedPdf.addPage(copiedPages[p]);
+            if (file.annotations && file.annotations[item.sheetId]) {
+              await applyAnnotationsToPage(newPage, file.annotations[item.sheetId]);
+            }
+          }
+        } else if (item.type === 'page') {
+          if (!file.selectedPages.includes(item.pageNum)) continue;
+
+          if (file.isImage) {
+            const imgBytes = base64ToUint8Array(file.base64);
+            let embeddedImg = file.mimeType === 'image/png' ? await mergedPdf.embedPng(imgBytes) : await mergedPdf.embedJpg(imgBytes);
+
+            const newPage = mergedPdf.addPage([embeddedImg.width, embeddedImg.height]);
+            newPage.drawImage(embeddedImg, { x: 0, y: 0, width: embeddedImg.width, height: embeddedImg.height });
+
+            if (file.annotations && file.annotations[1]) {
+              await applyAnnotationsToPage(newPage, file.annotations[1]);
+            }
+          } else {
+            const pdfBytes = base64ToUint8Array(file.base64);
+            const donorPdf = await PDFLib.PDFDocument.load(pdfBytes);
+            
+            const pageIndex = item.pageNum - 1;
+            const [copiedPage] = await mergedPdf.copyPages(donorPdf, [pageIndex]);
+            const newPage = mergedPdf.addPage(copiedPage);
+
+            if (file.annotations && file.annotations[item.pageNum]) {
+              await applyAnnotationsToPage(newPage, file.annotations[item.pageNum]);
+            }
+          }
+        }
+      }
+
+      if (mergedPdf.getPageCount() === 0) throw new Error('Select at least one page or spreadsheet tab before merging.');
+      setStatus('Building final document...', 'info');
+      const mergedPdfBytes = await mergedPdf.save();
+      const outputName = document.getElementById('outputName').value || 'Merged_Output.pdf';
+      const saveOption = document.querySelector('input[name="saveLoc"]:checked').value;
+      const subfolderName = document.getElementById('subfolderName').value;
+      const provider = document.getElementById('outputProvider').value;
+      const folderId = document.getElementById('outputFolder').value;
+      if (provider !== 'download' && !folderId) throw new Error('Load a destination folder for the selected cloud provider first.');
+      const form = new FormData();
+      form.append('file', new Blob([mergedPdfBytes], { type: 'application/pdf' }), outputName);
+      form.append('filename', outputName); form.append('provider', provider); form.append('folderId', folderId);
+      form.append('saveOption', saveOption); form.append('subfolder', subfolderName);
+      setStatus(provider === 'download' ? 'Preparing PDF download...' : 'Saving merged PDF to cloud storage...', 'info');
+      const response = await apiFetch('/api/output', { method: 'POST', body: form });
+      if (!response.ok) throw new Error(await responseError(response));
+      if (provider === 'download') {
+        const blob = await response.blob(); const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a'); link.href = objectUrl; link.download = outputName.toLowerCase().endsWith('.pdf') ? outputName : outputName + '.pdf';
+        document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(objectUrl);
+        onMergeSuccess({ success: true, fileName: link.download, provider: 'download' });
+      } else { onMergeSuccess(await response.json()); }
+
+    } catch (err) {
+      onError(err);
+    }
+  }
+
+  function hexToPdfRgb(hex) {
+    if (!hex || typeof hex !== 'string') return PDFLib.rgb(0, 0, 0);
+    hex = hex.replace('#', '');
+    if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+    const num = parseInt(hex, 16);
+    return PDFLib.rgb((num >> 16) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255);
+  }
+
+  async function getSheetTabPdfPromise(fileId, sheetId) {
+    const file = currentFiles.find(f => f.id === fileId);
+    let response;
+    if (file && file.isLocal && file.localFile) {
+      const form = new FormData(); form.append('file', file.localFile, file.name);
+      response = await apiFetch(`/api/local/sheets/${encodeURIComponent(sheetId)}/pdf`, { method: 'POST', body: form });
+    } else {
+      response = await apiFetch(`/api/files/${encodeURIComponent(fileId)}/sheets/${encodeURIComponent(sheetId)}/pdf`);
+    }
+    if (!response.ok) return { success: false, error: await responseError(response) };
+    return { success: true, base64: uint8ArrayToBase64(new Uint8Array(await response.arrayBuffer())) };
+  }
+
+  async function getFileDataPromise(fileId) {
+    const response = await apiFetch(`/api/files/${encodeURIComponent(fileId)}/content`);
+    if (!response.ok) return { success: false, error: await responseError(response) };
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    return { success: true, base64: uint8ArrayToBase64(bytes), mimeType: response.headers.get('Content-Type') || 'application/octet-stream', size: bytes.length };
+  }
+
+  function csrfToken() { return document.querySelector('meta[name="csrf-token"]').content; }
+  function apiFetch(url, options = {}) {
+    const headers = new Headers(options.headers || {});
+    headers.set('X-CSRFToken', csrfToken());
+    return fetch(url, { ...options, headers, credentials: 'same-origin' });
+  }
+  async function responseError(response) {
+    try { const data = await response.json(); return data.error || `Request failed (${response.status})`; }
+    catch (_) { return `Request failed (${response.status})`; }
+  }
+
+  function refreshOutputFolders() {
+    const provider = document.getElementById('outputProvider').value;
+    const select = document.getElementById('outputFolder');
+    const matches = availableFolders.filter(f => f.provider === provider);
+    select.innerHTML = '';
+    matches.forEach(f => { const option = document.createElement('option'); option.value = f.id; option.textContent = f.name; select.appendChild(option); });
+    select.style.display = provider === 'download' ? 'none' : 'block';
+    if (provider !== 'download' && !matches.length) {
+      const option = document.createElement('option'); option.value = ''; option.textContent = 'Load a destination folder first'; select.appendChild(option);
+    }
+  }
+
+  function onMergeSuccess(res) {
+    document.getElementById('mergeBtn').disabled = false;
+    if (!res.success) return setStatus(escapeHtml(res.error || 'Export failed.'), 'error');
+    if (res.fileUrl) setStatus(`<b>Success!</b> ${escapeHtml(res.fileName)} saved.<br><a href="${escapeHtml(res.fileUrl)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-green); font-weight: bold;">Open saved file ↗</a>`, 'success');
+    else setStatus(`<b>Success!</b> ${escapeHtml(res.fileName)} downloaded to your device.`, 'success');
+  }
+
+  function onError(err) {
+    document.getElementById('mergeBtn').disabled = false;
+    document.getElementById('loadBtn').disabled = false;
+    setStatus('<b>Error:</b> ' + escapeHtml(err.toString()), 'error');
+  }
+
+  function base64ToUint8Array(base64) {
+    const binaryString = window.atob(base64);
+    const bytes = new Uint8Array(binaryString.length);
+    for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
+    return bytes;
+  }
+
+  function uint8ArrayToBase64(bytes) {
+    let binary = '';
+    for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+    return window.btoa(binary);
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  }
+</script>
+
+</body>
+</html>
