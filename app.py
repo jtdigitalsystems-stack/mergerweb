@@ -119,6 +119,9 @@ if os.getenv("MS_CLIENT_ID") and os.getenv("MS_CLIENT_SECRET"):
         name="microsoft", client_id=os.environ["MS_CLIENT_ID"],
         client_secret=os.environ["MS_CLIENT_SECRET"],
         server_metadata_url="https://login.microsoftonline.com/" + os.getenv("MS_TENANT_ID", "common") + "/v2.0/.well-known/openid-configuration",
+        # Microsoft /common metadata intentionally publishes a tenant-independent
+        # issuer template. Authlib must be told to expect that exact template.
+        issuer="https://login.microsoftonline.com/{tenantid}/v2.0",
         client_kwargs={"scope": "openid profile offline_access User.Read Files.ReadWrite.All Sites.ReadWrite.All"},
     )
 
@@ -569,9 +572,28 @@ def microsoft_start():
     return oauth.microsoft.authorize_redirect(os.getenv("MS_REDIRECT_URI") or url_for("microsoft_callback", _external=True))
 
 
+def _validate_microsoft_issuer(claims, issuer_value):
+    """Validate Microsoft's tenant-independent issuer against the token tid."""
+    if not isinstance(claims, dict) or not isinstance(issuer_value, str):
+        return False
+    tenant_id = claims.get("tid")
+    if not isinstance(tenant_id, str) or not re.fullmatch(
+        r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+        tenant_id,
+    ):
+        return False
+    expected = f"https://login.microsoftonline.com/{tenant_id}/v2.0"
+    return secrets.compare_digest(issuer_value, expected)
+
+
 @app.get("/auth/microsoft/callback")
 def microsoft_callback():
-    token = oauth.microsoft.authorize_access_token()
+    # Authlib verifies the ID-token signature, expiry, nonce, and standard claims.
+    # Microsoft /common uses a templated issuer, so validate the concrete issuer
+    # against the signed tid claim rather than comparing it to the literal template.
+    token = oauth.microsoft.authorize_access_token(
+        claims_options={"iss": {"essential": True, "validate": _validate_microsoft_issuer}}
+    )
     if token.get("expires_in"):
         token["expires_at"] = int(__import__("time").time()) + int(token["expires_in"])
     _store_token("ms", token)
