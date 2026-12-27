@@ -232,12 +232,30 @@ def _graph_headers():
 def _graph(method: str, path: str, **kwargs):
     headers = dict(kwargs.pop("headers", {}) or {})
     headers.update(_graph_headers())
-    response = requests.request(method, GRAPH_BASE + path, headers=headers, timeout=45, **kwargs)
+    try:
+        response = requests.request(method, GRAPH_BASE + path, headers=headers, timeout=45, **kwargs)
+    except requests.RequestException as exc:
+        # Never log the request URL: a /shares URL contains a bearer-like share token.
+        app.logger.warning("Microsoft Graph transport error method=%s exception=%s", method, type(exc).__name__)
+        abort(502, description="Could not reach Microsoft Graph. Please try again.")
     if response.status_code == 401:
         abort(401, description="Microsoft session expired. Reconnect Microsoft 365.")
     if response.status_code >= 400:
-        # Do not echo provider response bodies or tokens to the client.
-        abort(502, description=f"Microsoft Graph request failed ({response.status_code}).")
+        # Record only non-secret diagnostics. Do not log response bodies, URLs, tokens,
+        # sharing links, file names, or user identifiers.
+        graph_code = "unknown"
+        request_id = response.headers.get("request-id", "")[:80]
+        try:
+            payload = response.json()
+            graph_code = str((payload.get("error") or {}).get("code") or "unknown")[:80]
+        except (ValueError, AttributeError):
+            pass
+        app.logger.warning(
+            "Microsoft Graph failure method=%s status=%s code=%s request_id=%s",
+            method, response.status_code, graph_code, request_id
+        )
+        # Keep the public error generic; detailed provider diagnostics stay server-side.
+        abort(502, description=f"Microsoft Graph request failed ({response.status_code}, {graph_code}).")
     return response
 
 
@@ -344,17 +362,50 @@ def _google_sheet_tabs(file_id: str):
 
 
 def _list_sharepoint_folder(url: str):
+    """Resolve a SharePoint sharing URL using the current staff member's own token.
+
+    Anyone links are public to the link holder, but Microsoft Graph still requires an
+    authenticated user context for SharePoint/OneDrive shared-item access. The staff
+    member's own delegated token is used; no owner's token is shared or impersonated.
+    """
     share_id = _share_id_from_url(url)
-    item = _graph("GET", f"/shares/{quote(share_id, safe='')}/driveItem", params={"$select": "id,name,folder,parentReference,webUrl,size"}).json()
+    share_path = f"/shares/{quote(share_id, safe='')}/driveItem"
+    item = _graph("GET", share_path, params={
+        "$select": "id,name,folder,parentReference,webUrl,size"
+    }).json()
     if "folder" not in item:
         abort(400, description="The Microsoft link does not point to a folder.")
-    drive_id = item.get("parentReference", {}).get("driveId")
-    # For a shared folder, parentReference on the folder may be present; use item's driveId.
+
+    folder_id = item.get("id")
+    drive_id = (item.get("parentReference") or {}).get("driveId")
+    if not folder_id:
+        abort(502, description="Microsoft Graph did not return the shared folder identifier.")
+
+    # Some shared-folder responses omit parentReference.driveId. In that case,
+    # ask Graph for the shared DriveItem with its children expanded and recover the
+    # library ID from the returned child metadata. This remains scoped to this share.
+    expanded_children = None
     if not drive_id:
+        expanded = _graph("GET", share_path, params={
+            "$select": "id,name,folder,parentReference,webUrl,size",
+            "$expand": "children"
+        }).json()
+        expanded_children = expanded.get("children") or []
+        for child in expanded_children:
+            drive_id = ((child.get("parentReference") or {}).get("driveId"))
+            if drive_id:
+                break
+
+    if drive_id:
+        children = _graph("GET", f"/drives/{quote(drive_id, safe='')}/items/{quote(folder_id, safe='')}/children",
+            params={"$top": str(min(MAX_FILES_PER_SCAN, 200)), "$select": "id,name,file,folder,size,createdDateTime,webUrl,parentReference"}).json().get("value", [])
+    elif expanded_children is not None:
+        # A truly empty folder may not provide a child from which to infer driveId.
+        # Treat it as an empty accessible folder rather than inventing a drive ID.
+        children = expanded_children
+    else:
         abort(502, description="Microsoft Graph did not return the document library identifier.")
-    folder_id = item["id"]
-    children = _graph("GET", f"/drives/{quote(drive_id, safe='')}/items/{quote(folder_id, safe='')}/children",
-        params={"$top": str(min(MAX_FILES_PER_SCAN, 200)), "$select": "id,name,file,folder,size,createdDateTime,webUrl,parentReference"}).json().get("value", [])
+
     files = []
     for f in children:
         mime = (f.get("file") or {}).get("mimeType", "")
@@ -363,10 +414,14 @@ def _list_sharepoint_folder(url: str):
         size = int(f.get("size") or 0)
         if size > MAX_FILE_BYTES:
             continue
+        file_drive_id = drive_id or ((f.get("parentReference") or {}).get("driveId"))
+        if not file_drive_id:
+            # Without a drive ID, downloads cannot be safely addressed through Graph.
+            continue
         sheets = []
         if mime == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
             try:
-                raw = _download_graph_bytes(drive_id, f["id"])
+                raw = _download_graph_bytes(file_drive_id, f["id"])
                 _validate_xlsx_container(raw)
                 from openpyxl import load_workbook
                 wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
@@ -375,8 +430,8 @@ def _list_sharepoint_folder(url: str):
                 sheets = []
         files.append({"id": f["id"], "name": f["name"], "mimeType": mime, "size": size,
             "created": f.get("createdDateTime", ""), "sheets": sheets, "provider": "sharepoint", "isLocal": False,
-            "driveId": drive_id})
-    folder_key = _remember_folder("sharepoint", {"folder_id": folder_id, "drive_id": drive_id, "name": item.get("name")})
+            "driveId": file_drive_id})
+    folder_key = _remember_folder("sharepoint", {"folder_id": folder_id, "drive_id": drive_id or "", "name": item.get("name")})
     _remember_files(folder_key, "sharepoint", files)
     return {"success": True, "provider": "sharepoint", "files": files, "folderId": folder_key, "folderName": item.get("name")}
 
