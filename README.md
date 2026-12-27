@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 # Merger — Flask multi-source edition
+=======
+# Merger Ni Boss Javs — Flask multi-source edition
+>>>>>>> origin/main
 
 ## Included
 - Mixed Google Drive, SharePoint/OneDrive shared-folder, and local file queue.
@@ -20,6 +24,7 @@
 
 4. Copy `.env.example` to `.env` and configure environment variables. Do not commit `.env`.
 5. Generate a strong `FLASK_SECRET_KEY` and configure Google/Microsoft OAuth applications.
+<<<<<<< HEAD
 6. Generate **two independent secrets** and place them in `.env`:
 
    ```bash
@@ -34,6 +39,12 @@
    - `http://localhost:5000/auth/microsoft/callback`
    If you change the host or port, update both the provider console and `.env`. Do not mix `localhost` and `127.0.0.1`; the redirect URI must match exactly.
 8. Run the WSGI server locally for development:
+=======
+6. Add these redirect URIs to the OAuth applications:
+   - `https://YOUR-HOST/auth/google/callback`
+   - `https://YOUR-HOST/auth/microsoft/callback`
+7. Run the WSGI server behind an HTTPS reverse proxy (for example, Waitress on Windows or Gunicorn on Linux):
+>>>>>>> origin/main
 
    ```bash
    waitress-serve --listen=127.0.0.1:5000 app:app
@@ -42,6 +53,7 @@
    For development only, `python app.py` runs on localhost.
 
 ## OAuth configuration
+<<<<<<< HEAD
 - The home page reports a provider as configured only when both its Client ID and Client Secret are present. After editing `.env`, fully restart Flask so it reloads the credentials.
 - Google: create an OAuth Web application. The current implementation requests broad Drive access to read arbitrary user-selected existing folder links and write the merged PDF into them, plus read-only Sheets metadata. This is a significant grant. For production, migrate the workflow to Google Picker and `drive.file` where the product requirements permit; do not assume the current broad scope is least privilege.
 - Microsoft: register a Web app in Microsoft Entra ID. Add the local callback above under the **Web** platform (not SPA). The implementation uses delegated Microsoft Graph permissions `User.Read`, `Files.ReadWrite.All`, and `Sites.ReadWrite.All`. These are broad delegated permissions. Use the narrowest permissions your tenant permits and assess `Sites.Selected`/narrower file access for production; user consent and tenant policies may still block access.
@@ -69,6 +81,20 @@
 - Pin and self-host reviewed frontend dependencies and remove inline script allowances before production. Current UI still uses version-pinned CDN assets and inline JavaScript under a CSP that includes `unsafe-inline`.
 - Run dependency scanning, SAST, DAST, OWASP ASVS Level 2 verification, and an independent penetration test. No compliance or 9/10 security claim is made by this package.
 - Keep file size and count limits appropriate to available memory. The browser merger currently holds file bytes in memory.
+=======
+- Google: create an OAuth Web application. The current implementation requests Drive access to read the user-selected folder and write the merged PDF into it, plus read-only Sheets metadata. Google Drive's broad `drive` scope is required for the folder-link workflow and is a meaningful permission grant; review it before deployment. For a stricter deployment, replace raw folder links with Google Picker and `drive.file`.
+- Microsoft: register a Web app in Microsoft Entra ID. The implementation uses delegated Microsoft Graph permissions `User.Read`, `Files.ReadWrite.All`, and `Sites.ReadWrite.All`, including SharePoint library access. Tenant admin consent may be required. Use the narrowest permissions your tenant permits.
+
+## Production controls required before deployment
+- Set `COOKIE_SECURE=true`, use HTTPS, set a strong secret, and configure Redis (`REDIS_URL`) for server-side sessions. Configure `RATELIMIT_STORAGE_URI` to use Redis as well when running multiple workers. If behind exactly one trusted reverse proxy that overwrites forwarded headers, set `BEHIND_PROXY=true`; otherwise leave it false. Do not use filesystem sessions on ephemeral/multi-instance production hosts.
+- Configure OAuth consent, tenant policy, redirect URIs, and token revocation procedures.
+- Restrict app access with an organization login / reverse-proxy access policy and enforce MFA through the identity provider. OAuth here authorizes each cloud provider; it is not a complete application user/role system or app-level MFA/role system.
+- The app emits minimal audit events (folder scans and PDF exports) to the Flask application log without recording file names, URLs, IDs, tokens, or document contents. Configure protected, access-controlled log retention in production.
+- The app does not implement application-level encryption for temporary LibreOffice files. Use an encrypted, access-restricted temporary volume and secure Redis at rest/in transit before processing sensitive records.
+- Add malware scanning and a formal audit-log retention/monitoring process if the app is used for organizational or sensitive records.
+- Keep file size and count limits appropriate to available memory. The browser merger currently holds file bytes in memory.
+- Pin and self-host reviewed frontend dependencies for production; do not rely on unpinned CDN scripts for a security-sensitive deployment.
+>>>>>>> origin/main
 
 ## Important limitations
 - The supplied app's Google Apps Script backend is replaced; deploy this Flask app and serve `templates/index.html`.
